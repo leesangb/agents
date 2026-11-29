@@ -24,12 +24,15 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 | Skill | Purpose |
 | --- | --- |
 | `code` | Plan and implement changes. |
+| `simplify` | Simplify working code and express its intent more precisely while preserving behavior. |
 | `review` | Review code, PRs, plans, and designs. |
 | `interrogate` | Probe a change for functional failures and rerun each reported case. |
 | `arena` | Compare independent solutions to the same task and verify the selected design. |
 | `eval` | Invoke `$sb:eval` (Codex) or `/sb:eval` (Claude Code) directly to compare skill versions on matched tasks with blinded grading. |
 | `how` | Explain how code works. |
 | `why` | Investigate why code took its current shape. |
+
+Fast, Deep, and Ultra implementation workflows run `simplify` after verification and before review or completion. Invoke it independently with `$sb:simplify` in Codex or `/sb:simplify` in Claude Code; it applies justified refinements and rechecks affected behavior. Disposable PoC work keeps its existing build-and-observe flow.
 
 Browse [all skills](plugins/sb/skills) and [shared principles](plugins/sb/principles/index.md).
 
