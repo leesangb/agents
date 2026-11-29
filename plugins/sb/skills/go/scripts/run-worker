@@ -2,7 +2,7 @@
 set -eu
 
 usage() {
-  echo 'Usage: run-worker <astra|sol|opus|fable> <read-only|workspace-write> < assignment' >&2
+  echo 'Usage: run-worker <sol|solf|solu|astra|astraf|opus|fable> <read-only|workspace-write> < assignment' >&2
   exit 2
 }
 
@@ -10,7 +10,12 @@ usage() {
 preset=$1
 access=$2
 case "$access" in read-only|workspace-write) ;; *) usage ;; esac
-case "$preset" in astra|sol|opus|fable) ;; *) usage ;; esac
+case "$preset" in
+  sol|solf|solu) model=gpt-6.2-sol ;;
+  astra|astraf) model=gpt-6.2-astra ;;
+  opus|fable) ;;
+  *) usage ;;
+esac
 
 plugin_root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
 worker_instructions=$(awk 'body {print; next} /^---$/ && ++delimiters == 2 {body = 1}' "$plugin_root/agents/go-worker.md")
@@ -30,13 +35,13 @@ case "$preset" in
       set -- claude -p --model claude-opus-5-5 --effort high "$@"
     fi
     ;;
-  astra|sol)
-    if [ "$preset" = sol ]; then
-      set -- --model gpt-6.2-sol -c 'service_tier="ultrafast"'
-    else
-      set -- --model gpt-6.2-astra
-    fi
-    set -- codex exec --sandbox "$access" -c 'model_reasoning_effort="high"' "$@" -
+  *)
+    case "$preset" in
+      sol|astra) tier=default ;;
+      solf|astraf) tier=fast ;;
+      solu) tier=ultrafast ;;
+    esac
+    set -- codex exec --sandbox "$access" --model "$model" -c 'model_reasoning_effort="high"' -c "service_tier=\"$tier\"" -
     ;;
 esac
 

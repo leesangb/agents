@@ -17,10 +17,15 @@ The full `worker: <preset>` form also works on invocation or in a follow-up. Kee
 | Short name | Worker preset | From Codex | From Claude Code |
 | --- | --- | --- | --- |
 | — | `inherit` | Native `sb-go-worker` | Native `sb:go-worker` |
-| `astra` | `astra 6.2 high` | Native `sb-go-worker` with `fork_turns: "none"`, `model: "gpt-6.2-astra"`, `reasoning_effort: "high"` | CLI worker `astra` |
-| `sol` | `sol-6.2 high ultrafast` | CLI worker `sol` | CLI worker `sol` |
+| `sol` | `sol-6.2 high` | CLI worker `sol` | CLI worker `sol` |
+| `solf` | `sol-6.2 high fast` | CLI worker `solf` | CLI worker `solf` |
+| `solu` | `sol-6.2 high ultrafast` | CLI worker `solu` | CLI worker `solu` |
+| `astra` | `astra 6.2 high` | CLI worker `astra` | CLI worker `astra` |
+| `astraf` | `astra 6.2 high fast` | CLI worker `astraf` | CLI worker `astraf` |
 | `opus` | `opus 5.5 high` | CLI worker `opus` | Native `sb:go-worker-opus` |
 | `fable` | `fable 5.2 medium` | CLI worker `fable` | Native `sb:go-worker-fable` |
+
+Named Sol and Astra workers run in a separate Codex CLI session with an explicit service tier. `sol` and `astra` use standard speed even when the main session runs at another speed.
 
 For native workers, send the assignment through the host's agent tool. For a pinned Claude role, include the body of the shared [Go worker instructions](../../agents/go-worker.md) and omit model and effort overrides so the role's exact settings apply. When the preset changes, finish or stop the previous writer before assigning its files to the new one.
 

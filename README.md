@@ -34,7 +34,9 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 
 Browse [all skills](plugins/sb/skills) and [shared principles](plugins/sb/principles/index.md).
 
-Choose a worker by appending `sol`, `astra`, `opus` or `fable` to the Go command in either host. For example, `$sb:go fable` in Codex delegates to Claude CLI, and `/sb:go fable` in Claude Code uses the native Fable worker. Append a task to start immediately, or give the name alone to select the worker for your next request. Ordinary follow-ups keep the selection. A fresh `$sb:go` or `/sb:go` without a selector resets it to `inherit`. The full `worker: <preset>` form still works. Use `worker: list` to see that host's presets. Cross-provider workers use the selected provider's local CLI, login and model access. Sol Ultrafast runs in its own Codex CLI session so the main session keeps its speed setting. [Worker presets](plugins/sb/skills/go/SKILL.md#select-the-implementation-worker)
+Append a preset to the Go command in either host. For Sol 6.2 high, use `sol` (standard), `solf` (fast) or `solu` (ultrafast). For Astra 6.2 high, use `astra` (standard) or `astraf` (fast). These workers run in their own Codex CLI sessions with the selected speed. For Claude models, use `opus` or `fable`. For example, `$sb:go fable` in Codex delegates to Claude CLI, and `/sb:go fable` in Claude Code uses the native Fable worker.
+
+Append a task to start immediately, or give the name alone to select the worker for your next request. Ordinary follow-ups keep the selection. A fresh `$sb:go` or `/sb:go` without a selector resets it to `inherit`. The full `worker: <preset>` form still works. Use `worker: list` to see that host's presets. Cross-provider workers use the selected provider's local CLI, login and model access. [Worker presets](plugins/sb/skills/go/SKILL.md#select-the-implementation-worker)
 
 ## Acknowledgements
 

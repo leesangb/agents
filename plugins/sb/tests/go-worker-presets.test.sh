@@ -19,19 +19,23 @@ cp codex claude
 export PATH="$scratch:$PATH"
 
 task='Put the literal $(date) in caption.txt.'
-printf '%s\n' "$task" | "$runner" sol workspace-write
-grep -Fx 'gpt-6.2-sol' arguments
-grep -Fx 'service_tier="ultrafast"' arguments
-grep -Fx 'model_reasoning_effort="high"' arguments
-grep -Fx 'workspace-write' arguments
+while read -r preset model tier access; do
+  printf '%s\n' "$task" | "$runner" "$preset" "$access"
+  grep -Fx "$model" arguments
+  grep -Fx "service_tier=\"$tier\"" arguments
+  grep -Fx 'model_reasoning_effort="high"' arguments
+  grep -Fx "$access" arguments
+done <<'PRESETS'
+sol gpt-6.2-sol default workspace-write
+solf gpt-6.2-sol fast workspace-write
+solu gpt-6.2-sol ultrafast workspace-write
+astra gpt-6.2-astra default read-only
+astraf gpt-6.2-astra fast read-only
+PRESETS
+
 grep -Fx "$task" brief
 worker_body=$(sed '1d; 2,/^---$/d' "$plugin_root/agents/go-worker.md")
 case "$(cat brief)" in *"$worker_body"*) ;; *) exit 1 ;; esac
-
-printf '%s\n' "$task" | "$runner" astra read-only
-grep -Fx 'gpt-6.2-astra' arguments
-grep -Fx 'read-only' arguments
-if grep -q 'ultrafast' arguments; then exit 1; fi
 
 status=0
 printf '%s\n' "$task" | WORKER_EXIT=19 "$runner" opus workspace-write || status=$?
