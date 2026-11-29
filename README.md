@@ -28,6 +28,7 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 | `review` | Review code, PRs, plans, and designs. |
 | `interrogate` | Probe a change for functional failures and rerun each reported case. |
 | `arena` | Compare independent solutions to the same task and verify the selected design. |
+| `zoom-out` | Reconsider a proposed solution, compare ways to reach the same outcome, and identify what would change the recommendation. |
 | `eval` | Invoke `$sb:eval` (Codex) or `/sb:eval` (Claude Code) directly to compare skill versions on matched tasks with blinded grading. |
 | `how` | Explain how code works. |
 | `why` | Investigate why code took its current shape. |

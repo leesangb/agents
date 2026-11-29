@@ -1,5 +1,7 @@
 # Third-Party Notices
 
+The approach comparison in `zoom-out` was inspired by [DannyMac180’s skill](https://github.com/DannyMac180/skills/blob/main/move-37/SKILL.md).
+
 ## pstack
 
 This plugin includes material adapted from [pstack by Lauren Tan](https://github.com/cursor/plugins/tree/main/pstack), licensed under the MIT License.
