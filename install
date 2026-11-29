@@ -29,15 +29,15 @@ case "$runtime:$mode" in
 
     codex plugin add sb@agents --json
     "$agent_installer" --install
-    printf '%s\n' 'Installed sb@agents and sb-thinker; safely retired proven managed sb-worker/sb-explorer copies. Start a new Codex session to load the plugin.'
+    printf '%s\n' 'Installed sb@agents and its agent profiles. Start a new Codex session to load the plugin.'
     ;;
   codex:--check)
     "$agent_installer" --check
     plugin_version=$(sed -n 's/.*"version": "\([^"]*\)".*/\1/p' "$plugin_manifest" | head -n 1)
-    plugin_list=$(codex plugin list --json)
+    plugin_list=$(codex plugin list --marketplace agents --json)
     printf '%s' "$plugin_list" | grep -F '"pluginId": "sb@agents"' >/dev/null
     printf '%s' "$plugin_list" | grep -F "\"version\": \"$plugin_version\"" >/dev/null
-    printf '%s\n' "Verified sb@agents $plugin_version and sb-thinker."
+    printf '%s\n' "Verified sb@agents $plugin_version and its agent profiles."
     ;;
   claude:install)
     if ! claude plugin marketplace list --json | grep -F "\"path\": \"$script_dir\"" >/dev/null; then
