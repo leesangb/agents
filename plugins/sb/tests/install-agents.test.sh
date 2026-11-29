@@ -21,20 +21,21 @@ hash_file() {
   fi
 }
 
-assert_thinker_only_manifest() {
+assert_installed_profiles() {
   codex_home=$1
   manifest="$codex_home/sb/state/installed-agents.sha256"
 
-  [ -f "$codex_home/agents/sb-thinker.toml" ] || fail 'thinker was not installed'
-  cmp -s "$codex_home/agents/sb-thinker.toml" "$thinker_source" || fail 'installed thinker is stale'
-  [ "$(wc -l < "$manifest" | tr -d ' ')" = 1 ] || fail 'manifest does not contain exactly one profile'
-  grep -Fq '  sb-thinker.toml' "$manifest" || fail 'manifest does not claim thinker'
-  if rg -q 'sb-worker|sb-explorer' "$manifest"; then fail 'manifest still claims deprecated profiles'; fi
+  for profile in sb-thinker sb-go-worker sb-go-comment-reviewer; do
+    bundled="$repo_root/plugins/sb/assets/agents/$profile.toml"
+    cmp -s "$codex_home/agents/$profile.toml" "$bundled" || fail "$profile missing or stale"
+    grep -Fxq "$(hash_file "$bundled")  $profile.toml" "$manifest" || fail "manifest missing expected $profile digest"
+  done
+  [ "$(wc -l < "$manifest" | tr -d ' ')" = 3 ] || fail 'manifest contains unexpected profiles'
 }
 
 fresh_home="$temporary_root/fresh"
 CODEX_HOME="$fresh_home" "$installer" --install >/dev/null
-assert_thinker_only_manifest "$fresh_home"
+assert_installed_profiles "$fresh_home"
 [ ! -e "$fresh_home/agents/sb-worker.toml" ] && [ ! -e "$fresh_home/agents/sb-explorer.toml" ] || fail 'fresh install created deprecated profiles'
 CODEX_HOME="$fresh_home" "$installer" --check >/dev/null
 
@@ -63,7 +64,7 @@ printf '%s\n' 'previous managed explorer' > "$upgrade_home/agents/sb-explorer.to
   printf '%s  sb-explorer.toml\n' "$(hash_file "$upgrade_home/agents/sb-explorer.toml")"
 } > "$upgrade_home/sb/state/installed-agents.sha256"
 CODEX_HOME="$upgrade_home" "$installer" --install >/dev/null
-assert_thinker_only_manifest "$upgrade_home"
+assert_installed_profiles "$upgrade_home"
 [ ! -e "$upgrade_home/agents/sb-worker.toml" ] && [ ! -e "$upgrade_home/agents/sb-explorer.toml" ] || fail 'proven managed deprecated profiles survived upgrade'
 
 preserve_home="$temporary_root/preserve"
@@ -73,7 +74,7 @@ printf '%s\n' 'proven old worker bytes' > "$temporary_root/old-worker"
 printf '%s  sb-worker.toml\n' "$(hash_file "$temporary_root/old-worker")" > "$preserve_home/sb/state/installed-agents.sha256"
 printf '%s\n' 'unknown explorer provenance' > "$preserve_home/agents/sb-explorer.toml"
 CODEX_HOME="$preserve_home" "$installer" --install >/dev/null
-assert_thinker_only_manifest "$preserve_home"
+assert_installed_profiles "$preserve_home"
 grep -Fq 'user-modified worker' "$preserve_home/agents/sb-worker.toml" || fail 'modified deprecated profile was removed'
 grep -Fq 'unknown explorer provenance' "$preserve_home/agents/sb-explorer.toml" || fail 'unproven deprecated profile was removed'
 CODEX_HOME="$preserve_home" "$installer" --check >/dev/null
@@ -85,7 +86,7 @@ cp "$snapshot_home/agents/sb-worker.toml" "$snapshot_home/sb/installed-agents/sb
 CODEX_HOME="$snapshot_home" "$installer" --install >/dev/null
 [ ! -e "$snapshot_home/agents/sb-worker.toml" ] || fail 'legacy-snapshot-proven worker survived upgrade'
 [ ! -e "$snapshot_home/sb/installed-agents/sb-worker.toml" ] || fail 'used legacy snapshot was not cleaned up'
-assert_thinker_only_manifest "$snapshot_home"
+assert_installed_profiles "$snapshot_home"
 
 conflict_home="$temporary_root/conflict"
 mkdir -p "$conflict_home/agents"
@@ -206,7 +207,7 @@ fi
 grep -Fq 'retryable old thinker' "$copy_failure_home/agents/sb-thinker.toml" || fail 'staged copy failure changed the live thinker'
 cmp -s "$temporary_root/copy-failure.manifest.before" "$copy_failure_home/sb/state/installed-agents.sha256" || fail 'staged copy failure changed the manifest'
 CODEX_HOME="$copy_failure_home" "$installer" --install >/dev/null
-assert_thinker_only_manifest "$copy_failure_home"
+assert_installed_profiles "$copy_failure_home"
 
 check_symlink_home="$temporary_root/check-symlink"
 mkdir -p "$check_symlink_home/agents" "$check_symlink_home/sb/state"

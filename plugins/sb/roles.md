@@ -7,6 +7,8 @@ Skills name delegated roles and fresh-context handoffs without runtime syntax. U
 | `explorer`: bounded read-only investigation | built-in `explorer` | built-in `Explore` agent |
 | `thinker`: read-only planning or review reasoning | `sb-thinker` profile | `sb:thinker` plugin agent |
 | `worker`: the single implementation writer | built-in `worker` | built-in `general-purpose` agent |
+| `go-worker`: implementation or helper in an active Go session | `sb-go-worker` profile | `sb:go-worker` plugin agent |
+| `go-comment-reviewer`: scoped comment review in an active Go session | `sb-go-comment-reviewer` profile | `sb:go-comment-reviewer` plugin agent |
 | `general`: a tool-free check of supplied text | built-in `default` agent | built-in `general-purpose` agent |
 | Fresh thread that inherits no conversation | spawn with `fork_turns: "none"` | a new Agent call, never a `fork` |
 | Reusing a delegated thread | send input to the existing agent | `SendMessage` to the existing agent |

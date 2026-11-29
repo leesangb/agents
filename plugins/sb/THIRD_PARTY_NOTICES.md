@@ -13,6 +13,7 @@ The adapted material appears in the following skills under `skills/` and in port
 - `arena`, `eval`, `interrogate`
 - `unslop`, `technical-writing`, `bro`, `restate`
 - `typescript-best-practices`
+- `go`, its operational playbooks and scripts, and the Go worker and comment reviewer roles. Ported from pstack at [b7b93c3](https://github.com/cursor/plugins/tree/b7b93c36be9bcc36a74db438e0fd385d660bc559/pstack).
 - The code comment guidance in `implement`
 
 The license below applies to the adapted pstack material. This notice does not relicense unrelated SB material. Include this file when distributing the plugin.

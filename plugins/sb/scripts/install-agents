@@ -9,11 +9,11 @@ target_dir="$target_root/agents"
 state_dir="$target_root/sb/state"
 manifest_file="$state_dir/installed-agents.sha256"
 legacy_snapshot_dir="$target_root/sb/installed-agents"
-profiles='sb-thinker'
+profiles='sb-thinker sb-go-worker sb-go-comment-reviewer'
 deprecated_profiles='sb-worker sb-explorer'
 mode=${1:---install}
-thinker_stage=''
-thinker_stage_cleanup=1
+profile_stage=''
+profile_stage_cleanup=1
 manifest_stage=''
 manifest_stage_cleanup=1
 ownership_baseline_dir=''
@@ -101,8 +101,8 @@ installed_hash() {
 }
 
 cleanup_install_temporaries() {
-  if [ "$thinker_stage_cleanup" -eq 1 ] && [ -n "$thinker_stage" ]; then
-    rm -f "$thinker_stage"
+  if [ "$profile_stage_cleanup" -eq 1 ] && [ -n "$profile_stage" ]; then
+    rm -f "$profile_stage"
   fi
   if [ "$manifest_stage_cleanup" -eq 1 ] && [ -n "$manifest_stage" ]; then
     rm -f "$manifest_stage"
@@ -339,27 +339,27 @@ retire_deprecated_profiles() {
   done
 }
 
-stage_thinker() {
-  thinker_source="$source_dir/sb-thinker.toml"
-  thinker_source_hash=$(hash_file "$thinker_source")
-  thinker_stage=$(mktemp "$target_dir/.sb-thinker.stage.XXXXXX") || return 1
-  if ! cp "$thinker_source" "$thinker_stage"; then
-    rm -f "$thinker_stage"
-    thinker_stage=''
-    printf '%s\n' 'Failed to stage sb-thinker; the live profile and manifest were not changed.' >&2
+stage_profile() {
+  profile_source="$source_dir/$profile.toml"
+  profile_source_hash=$(hash_file "$profile_source")
+  profile_stage=$(mktemp "$target_dir/.$profile.stage.XXXXXX") || return 1
+  if ! cp "$profile_source" "$profile_stage"; then
+    rm -f "$profile_stage"
+    profile_stage=''
+    printf '%s\n' "Failed to stage $profile; its live profile and manifest were not changed." >&2
     return 1
   fi
-  chmod 0644 "$thinker_stage"
-  if [ -L "$thinker_stage" ] || [ ! -f "$thinker_stage" ] || [ "$(hash_file "$thinker_stage")" != "$thinker_source_hash" ]; then
-    rm -f "$thinker_stage"
-    thinker_stage=''
-    printf '%s\n' 'Failed to verify the staged sb-thinker; the live profile and manifest were not changed.' >&2
+  chmod 0644 "$profile_stage"
+  if [ -L "$profile_stage" ] || [ ! -f "$profile_stage" ] || [ "$(hash_file "$profile_stage")" != "$profile_source_hash" ]; then
+    rm -f "$profile_stage"
+    profile_stage=''
+    printf '%s\n' "Failed to verify staged $profile; its live profile and manifest were not changed." >&2
     return 1
   fi
 }
 
-publish_thinker() {
-  target_file="$target_dir/sb-thinker.toml"
+publish_profile() {
+  target_file="$target_dir/$profile.toml"
   old_quarantined=0
   if [ -L "$target_file" ] || { [ -e "$target_file" ] && [ ! -f "$target_file" ]; }; then
     printf '%s\n' "Conflict: unsafe agent target: $target_file" >&2
@@ -368,37 +368,37 @@ publish_thinker() {
 
   if [ -e "$target_file" ]; then
     current_hash=$(hash_file "$target_file")
-    previous_hash=$(installed_hash 'sb-thinker')
-    legacy_baseline_file=$(baseline_snapshot_file 'sb-thinker')
-    if ! cmp -s "$target_file" "$source_dir/sb-thinker.toml" &&
+    previous_hash=$(installed_hash "$profile")
+    legacy_baseline_file=$(baseline_snapshot_file "$profile")
+    if ! cmp -s "$target_file" "$source_dir/$profile.toml" &&
        { [ -z "$previous_hash" ] || [ "$current_hash" != "$previous_hash" ]; } &&
        ! { [ -n "$legacy_baseline_file" ] && cmp -s "$target_file" "$legacy_baseline_file"; }; then
-      printf '%s\n' "Concurrent change made the thinker unowned before publication: $target_file" >&2
+      printf '%s\n' "Concurrent change made $profile unowned before publication: $target_file" >&2
       return 1
     fi
-    quarantine_owned_file "$target_file" "$current_hash" 'thinker' || return 1
+    quarantine_owned_file "$target_file" "$current_hash" "$profile" || return 1
     old_quarantined=1
   fi
 
-  if exact_file_operation link "$thinker_stage" "$target_file"; then
-    rm -f "$thinker_stage"
-    thinker_stage=''
+  if exact_file_operation link "$profile_stage" "$target_file"; then
+    rm -f "$profile_stage"
+    profile_stage=''
     [ "$old_quarantined" -eq 0 ] || discard_quarantined_file
     return 0
   fi
 
-  if [ -f "$target_file" ] && [ ! -L "$target_file" ] && [ "$thinker_stage" -ef "$target_file" ]; then
-    rm -f "$thinker_stage"
-    thinker_stage=''
+  if [ -f "$target_file" ] && [ ! -L "$target_file" ] && [ "$profile_stage" -ef "$target_file" ]; then
+    rm -f "$profile_stage"
+    profile_stage=''
     [ "$old_quarantined" -eq 0 ] || discard_quarantined_file
     return 0
   fi
 
-  thinker_stage_cleanup=0
-  printf '%s\n' "Concurrent change prevented thinker publication: $target_file" >&2
-  printf '%s\n' "Recovery staged thinker: $thinker_stage" >&2
+  profile_stage_cleanup=0
+  printf '%s\n' "Concurrent change prevented $profile publication: $target_file" >&2
+  printf '%s\n' "Recovery staged $profile: $profile_stage" >&2
   if [ "$old_quarantined" -eq 1 ]; then
-    printf '%s\n' "Recovery prior thinker: $quarantined_file" >&2
+    printf '%s\n' "Recovery prior $profile: $quarantined_file" >&2
   fi
   return 1
 }
@@ -499,15 +499,17 @@ case "$mode" in
     check_conflicts
     mkdir -p "$target_dir"
     validate_managed_paths
-    stage_thinker
+    for profile in $profiles; do
+      stage_profile
+      publish_profile
+    done
     retire_deprecated_profiles
-    publish_thinker
     remove_current_profile_snapshot
     stage_manifest
     publish_manifest
     cleanup_install_temporaries
     trap - 0 1 2 15
-    printf '%s\n' "Installed sb-thinker in $target_dir."
+    printf '%s\n' "Installed $profiles in $target_dir."
     ;;
   --check)
     for profile in $profiles; do
@@ -524,7 +526,7 @@ case "$mode" in
     done
     cleanup_install_temporaries
     trap - 0 1 2 15
-    printf '%s\n' "Verified sb-thinker in $target_dir."
+    printf '%s\n' "Verified $profiles in $target_dir."
     ;;
   *)
     printf '%s\n' 'Usage: install-agents [--preflight|--install|--check]' >&2

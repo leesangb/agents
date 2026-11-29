@@ -24,6 +24,7 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 | Skill | Purpose |
 | --- | --- |
 | `code` | Plan and implement changes. |
+| `go` | Invoke `$sb:go` in Codex or `/sb:go` in Claude Code to start an orchestration session. Use the existing SB workflow for the task. Main plans and verifies, and a designated worker makes workspace changes. The mode continues across follow-ups until you leave it. |
 | `review` | Review code, PRs, plans, and designs. |
 | `interrogate` | Probe a change for functional failures and rerun each reported case. |
 | `arena` | Compare independent solutions to the same task and verify the selected design. |
@@ -32,6 +33,10 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 | `why` | Investigate why code took its current shape. |
 
 Browse [all skills](plugins/sb/skills) and [shared principles](plugins/sb/principles/index.md).
+
+Append a preset to the Go command in either host. For Sol 6.2 high, use `sol` (standard), `solf` (fast) or `solu` (ultrafast). For Astra 6.2 high, use `astra` (standard) or `astraf` (fast). These workers run in their own Codex CLI sessions with the selected speed. For Claude models, use `opus` or `fable`. For example, `$sb:go fable` in Codex delegates to Claude CLI, and `/sb:go fable` in Claude Code uses the native Fable worker.
+
+Append a task to start immediately, or give the name alone to select the worker for your next request. Ordinary follow-ups keep the selection. A fresh `$sb:go` or `/sb:go` without a selector resets it to `inherit`. The full `worker: <preset>` form still works. Use `worker: list` to see that host's presets. Cross-provider workers use the selected provider's local CLI, login and model access. [Worker presets](plugins/sb/skills/go/SKILL.md#select-the-implementation-worker)
 
 ## Acknowledgements
 
