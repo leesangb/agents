@@ -57,8 +57,9 @@ publish() {
 
 names=(main)
 providers=(host)
+codex_source=0
 starting=0 active=0 steering=0 serial=2 hops=0 closing=false
-# Each background pipeline gets its own process group, including provider tools.
+# Each transport owns a process group. All Codex workers use the same transport.
 set -m
 while IFS= read -r name; do
   i=${#names[@]}
@@ -72,24 +73,34 @@ while IFS= read -r name; do
   if [[ -n ${sessions[i]} ]]; then args+=(--resume "${sessions[i]}"); fi
   mkdir "$work/w$i"
   f="$work/w$i"
-  mkfifo "$f/in"
+  settings=$("$scripts/run-worker" "$preset" "${access[i]}" --team-settings)
+  providers[i]=$(jq -r .provider <<<"$settings")
   jq -r --arg n "$name" --arg rules "$2" '
     $rules + "\n\nYou are " + $n + ". Your assignment and ownership: " + .[$n].role +
     "\nCoordinator: main. Available peers: " + (keys_unsorted - [$n] | tojson) +
     ". Start your final reply with TO <name>: followed by your message. Address one teammate per turn. " +
     "Send results, scope decisions and blockers to main. Only main can change assignments."
   ' <<<"$roster" > "$f/intro"
-  providers[i]=pending
   queued[i]=0 consumed[i]=0 busy[i]=0
   starting=$((starting+1))
+  if [[ ${providers[i]} == codex ]]; then
+    printf '%s\n' "$settings" > "$f/settings"
+    if ((codex_source)); then fds[i]=${fds[codex_source]}; continue; fi
+    codex_source=$i
+    command=(codex app-server)
+  else
+    command=("$scripts/run-worker" "${args[@]}")
+  fi
+  mkfifo "$f/in"
   (
     set +m
-    "$scripts/run-worker" "${args[@]}" <"$f/in" 3>&- |
+    "${command[@]}" <"$f/in" 3>&- |
       jq --unbuffered -c -f "$scripts/worker-events.jq" 3>&- | publish "$i"
   ) &
   groups+=("$!")
   # Bash 3 has no {var}>file syntax. Only the internally assigned integer enters eval.
   fd=$((10+i))
+  fds[i]=$fd
   eval 'exec '"$fd"'>"$f/in"'
 done < <(jq -r 'keys_unsorted[]' <<<"$roster")
 ((starting > 0)) || die "A CLI team requires a CLI worker"
@@ -103,10 +114,13 @@ ready_worker() {
   fi
 }
 exec 4<&0
+if ((codex_source)); then
+  printf '%s\n' '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"sb-go","version":"1"}}}' >&"${fds[codex_source]}"
+fi
 
 # Worker indexes and payloads are local to the current dispatch.
 send_next() {
-  local i=$1 f="$work/w$1" fd=$((10+$1)) payload
+  local i=$1 f="$work/w$1" fd=${fds[$1]} payload
   if ((busy[i] || consumed[i] == queued[i])); then return; fi
   payload="$f/q${consumed[i]}"
   consumed[i]=$((consumed[i]+1))
@@ -116,6 +130,7 @@ send_next() {
     jq -c '{type:"user",message:{role:"user",content:.}}' "$payload" >&"$fd"
   else
     serial=$((serial+1))
+    owners[serial]=$i
     jq -c --arg s "${sessions[i]}" --argjson id "$serial" '
       {id:$id,method:"turn/start",params:{threadId:$s,input:[{type:"text",text:.}]}}
     ' "$payload" >&"$fd"
@@ -141,7 +156,7 @@ route() {
     return
   fi
   f="$work/w$i"
-  local fd=$((10+i))
+  local fd=${fds[i]}
   payload=$(jq -c --arg s "$sender" '"FROM " + $s + "\n" + .' <<<"$msg")
   if [[ -f $f/intro ]]; then
     payload=$(jq -c --rawfile intro "$f/intro" '$intro + "\n" + .' <<<"$payload")
@@ -149,6 +164,7 @@ route() {
   fi
   if [[ $steer == true && -n ${turns[i]} ]]; then
     serial=$((serial+1))
+    owners[serial]=$i
     printf '%s\n' "$msg" > "$f/steer$serial"
     steering=$((steering+1))
     jq -c --argjson id "$serial" --arg s "${sessions[i]}" --arg t "${turns[i]}" '
@@ -193,18 +209,30 @@ while ! "$closing" || ((active || steering)); do
     continue
   fi
 
-  f="$work/w$i"
-  fd=$((10+i))
   kind=$(jq -r '.[0]' <<<"$line")
+  if ((i == codex_source)); then
+    if [[ $kind == response ]]; then
+      id=$(jq -er '.[1].id | numbers' <<<"$line")
+      if [[ $id != 1 ]]; then
+        i=${owners[id]:?unexpected Codex response}
+        unset 'owners[id]'
+      fi
+    else
+      thread=$(jq -r '.[2] // empty' <<<"$line")
+      if [[ -n $thread ]]; then
+        for ((i=1; i<${#names[@]}; i++)); do
+          [[ ${providers[i]} == codex && ${sessions[i]} == "$thread" ]] && break
+        done
+        ((i < ${#names[@]})) || die "Unexpected Codex thread in $kind"
+      elif [[ $kind != request ]]; then die "Missing Codex thread in $kind"; fi
+    fi
+    name=${names[i]}
+  fi
+  f="$work/w$i"
+  fd=${fds[i]}
   case "$kind" in
-    provider)
-      providers[i]=$(jq -r '.[1].provider' <<<"$line")
-      if [[ ${providers[i]} == codex ]]; then
-        printf '%s\n' "$line" > "$f/settings"
-        printf '%s\n' '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"sb-go","version":"1"}}}' >&"$fd"
-      else ready_worker; fi ;;
+    provider) ready_worker ;;
     response)
-      id=$(jq -r '.[1].id | numbers' <<<"$line")
       if [[ $id =~ ^[0-9]+$ && -f $f/steer$id ]]; then
         jq -c --arg w "$name" --slurpfile msg "$f/steer$id" '.[1] |
           if .error then {event:"undelivered",worker:$w,text:$msg[0],error}
@@ -214,17 +242,26 @@ while ! "$closing" || ((active || steering)); do
       elif jq -e '.[1].error' >/dev/null <<<"$line"; then die "$name: $line"
       elif [[ $id == 1 ]]; then
         printf '%s\n' '{"method":"initialized"}' >&"$fd"
-        jq -c --arg cwd "$PWD" --arg a "${access[i]}" --arg s "${sessions[i]}" '.[1] |
-          {id:2,method:"thread/start",params:{model,serviceTier,cwd:$cwd,sandbox:$a,
-            approvalPolicy:"never",config:{model_reasoning_effort:"high"}}} |
-          if $s != "" then .method="thread/resume" | .params.threadId=$s else . end' "$f/settings" >&"$fd"
-      elif [[ $id == 2 ]]; then
+        for ((w=1; w<${#names[@]}; w++)); do
+          [[ ${providers[w]} == codex ]] || continue
+          serial=$((serial+1))
+          owners[serial]=$w
+          opening[w]=$serial
+          jq -c --argjson id "$serial" --arg cwd "$PWD" --arg a "${access[w]}" --arg s "${sessions[w]}" '
+            {id:$id,method:"thread/start",params:{model,serviceTier,cwd:$cwd,sandbox:$a,
+              approvalPolicy:"never",config:{model_reasoning_effort:"high"}}} |
+            if $s != "" then .method="thread/resume" | .params.threadId=$s else . end' "$work/w$w/settings" >&"$fd"
+        done
+      elif [[ $id == "${opening[i]}" ]]; then
+        jq -e --slurpfile spec "$f/settings" '.[1].result.serviceTier == $spec[0].serviceTier' >/dev/null <<<"$line" ||
+          die "$name did not receive its requested service tier"
         record_session "$(jq -r '.[1].result.thread.id' <<<"$line")"
         ready_worker
       fi ;;
     request)
       jq -c '.[1] | {id,error:{code:-32601,message:"Unsupported worker request"}}' <<<"$line" >&"$fd"
-      jq -c --arg w "$name" '.[1] | {event:"request_declined",worker:$w,method}' <<<"$line" ;;
+      jq -c --arg w "$name" '{event:"request_declined",method:.[1].method} +
+        (if .[2] then {worker:$w} else {} end)' <<<"$line" ;;
     session) record_session "$(jq -r '.[1]' <<<"$line")" ;;
     started)
       turns[i]=$(jq -r '.[1]' <<<"$line")

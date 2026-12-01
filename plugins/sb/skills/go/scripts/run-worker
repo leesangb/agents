@@ -3,6 +3,7 @@ set -eu
 
 usage() {
   echo 'Usage: run-worker <preset> <read-only|workspace-write> [--resume <session-id>] < message' >&2
+  echo '       run-worker <Codex preset> <access> --shared [--resume THREAD | --read THREAD | --steer THREAD TURN | --interrupt THREAD TURN]' >&2
   echo '       run-worker team <roster.json>' >&2
   exit 2
 }
@@ -30,14 +31,12 @@ case "$preset" in
   *) usage ;;
 esac
 
-# The team router consumes the settings line before reading provider events.
-stream=false
-if [ "${1-}" = --team-stream ]; then
-  stream=true
-  shift
-fi
+mode=exec
+case "${1-}" in
+  --team-settings|--team-stream|--shared) mode=$1; shift ;;
+esac
 session=''
-if [ "$#" -ne 0 ]; then
+if [ "$mode" != --shared ] && [ "$#" -ne 0 ]; then
   [ "$#" -eq 2 ] && [ "$1" = --resume ] || usage
   session=$2
   case "$session" in *[!0-9a-f-]*) usage ;; esac
@@ -46,6 +45,7 @@ fi
 
 case "$preset" in
   opus|fable)
+    [ "$mode" != --shared ] || usage
     if [ "$access" = read-only ]; then
       set -- --permission-mode plan --tools Read,Glob,Grep --strict-mcp-config
     else
@@ -54,21 +54,29 @@ case "$preset" in
     case "$preset" in opus) effort=high ;; fable) effort=medium ;; esac
     set -- claude -p --model "$model" --effort "$effort" "$@"
     if [ -n "$session" ]; then set -- "$@" --resume "$session"; fi
-    if "$stream"; then
+    if [ "$mode" = --team-settings ]; then
+      printf '{"provider":"claude"}\n'
+      exit 0
+    fi
+    if [ "$mode" = --team-stream ]; then
       printf '{"provider":"claude"}\n'
       exec "$@" --input-format stream-json --output-format stream-json --verbose
     fi
     ;;
   *)
+    [ "$mode" != --team-stream ] || usage
     case "$preset" in
       sol|astra) tier=default ;;
       solf|astraf) tier=fast ;;
       solu) tier=ultrafast ;;
     esac
-    if "$stream"; then
+    if [ "$mode" = --team-settings ] || [ "$mode" = --shared ]; then
       case "$tier" in fast) tier=priority ;; esac
+      if [ "$mode" = --shared ]; then
+        exec bun "$scripts/shared-codex.mjs" "$model" "$tier" "$access" "$@"
+      fi
       printf '{"provider":"codex","model":"%s","serviceTier":"%s"}\n' "$model" "$tier"
-      exec codex app-server
+      exit 0
     fi
     set -- codex exec --sandbox "$access" --model "$model" -c 'model_reasoning_effort="high"' -c "service_tier=\"$tier\""
     if [ -n "$session" ]; then set -- "$@" resume "$session"; fi

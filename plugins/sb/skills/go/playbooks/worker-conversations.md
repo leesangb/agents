@@ -2,9 +2,24 @@
 
 Main chooses participants, assigns each one a name and ownership, and keeps the user conversation. Give each native worker its own brief, the names of reachable peers, the coordinator's name and the host's messaging method. Use a fresh conversation for each new assignment owner. Resume only that worker's own session for follow-ups. If a host only exposes messaging to Main, forward the original sender and message.
 
+## Shared Codex thread
+
+For a fixed-speed Codex worker in Codex, use `run-worker <preset> <access> --shared` in the assigned checkout. This optional client uses Bun 1.3.13+ and the running local Codex daemon. If either is unavailable before submission, use the standalone CLI with the same preset and grant. The ordinary CLI and team router require no Bun.
+
+Pipe the scoped assignment to the command. It returns the thread and turn IDs when the daemon accepts the work. Main can disconnect and later run the same command with one of these suffixes:
+
+| Suffix after `--shared` | Action |
+| --- | --- |
+| `--read THREAD` | Read the latest turn status and its last response. Match the turn ID and completed status before using the result. |
+| `--steer THREAD TURN` | Send stdin to that active turn. |
+| `--resume THREAD` | Start a follow-up turn from stdin after the previous turn ends. |
+| `--interrupt THREAD TURN` | Request cancellation and use `--read` to confirm it. |
+
+Use IDs returned for this assignment, with the original checkout, preset and access. A detached turn continues when its client exits. On a pause, interrupt outstanding work. If a submission loses its reply, read the recorded thread before retrying.
+
 ## Start a CLI conversation
 
-From the assigned checkout, launch `run-worker team <roster.json>` with Bash and jq and keep its stdin open. Use a private temporary roster created by Main. The keys are stable names within this conversation. Each CLI entry specifies the selected preset, granted access and owned work. A native entry refers to a worker Main has already spawned.
+From the assigned checkout, launch `run-worker team <roster.json>` with Bash and jq and keep its stdin open. Use a private temporary roster created by Main. The keys are stable names within this conversation. Each CLI entry specifies the selected preset, granted access and owned work. Codex entries run as separate threads on one app server owned by this team. Closing the team cleans up that server and its workers. The user's shared daemon has its own lifecycle. A native entry refers to a worker Main has already spawned.
 
 ```json
 {

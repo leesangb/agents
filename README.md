@@ -35,11 +35,11 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 
 Browse [all skills](plugins/sb/skills) and [shared principles](plugins/sb/principles/index.md).
 
-Append a preset to the Go command in either host. For Sol 6.2 high, use `sol` (standard), `solf` (fast) or `solu` (ultrafast). For Astra 6.2 high, use `astra` (standard) or `astraf` (fast). In Codex, these presets use a native worker when its shared speed matches. An unknown or different speed, or a request to keep the speed fixed, selects a separate Codex CLI session. For Claude models, use `opus` or `fable`. For example, `$sb:go fable` in Codex delegates to Claude CLI, and `/sb:go fable` in Claude Code uses the native Fable worker.
+Append a preset to the Go command in either host. For Sol 6.2 high, use `sol` (standard), `solf` (fast) or `solu` (ultrafast). For Astra 6.2 high, use `astra` (standard) or `astraf` (fast). In Codex, these presets use a native worker when its shared speed matches. For an unknown, different or fixed speed, Go can start an independent thread on the running local Codex daemon and reconnect to read, steer or resume it. This path uses Bun 1.3.13+ for the Unix WebSocket connection. The standalone CLI remains available. For Claude models, use `opus` or `fable`. For example, `$sb:go fable` in Codex delegates to Claude CLI, and `/sb:go fable` in Claude Code uses the native Fable worker.
 
 Append a task to start immediately, or give the name alone to select the worker for your next request. Ordinary follow-ups keep the selection. A fresh `$sb:go` or `/sb:go` without a selector resets it to `inherit`. The full `worker: <preset>` form still works. Use `worker: list` to see that host's presets. Cross-provider workers use the selected provider's local CLI, login and model access. [Worker presets](plugins/sb/skills/go/SKILL.md#select-the-implementation-worker)
 
-Go workers start with their own role and scoped assignment. CLI teammates exchange questions within the router. Main receives messages addressed to it and those it must relay to a native worker. CLI workers can continue the same conversation across follow-ups. [Worker conversations](plugins/sb/skills/go/playbooks/worker-conversations.md)
+Go workers start with their own role and scoped assignment. Claude Code continues native workers by Agent ID. CLI teammates exchange questions within the router, where all Codex entries share one team-owned app server. Main receives messages addressed to it and those it must relay to a native worker. CLI workers can continue the same conversation across follow-ups. [Worker conversations](plugins/sb/skills/go/playbooks/worker-conversations.md)
 
 ## Acknowledgements
 
