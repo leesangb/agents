@@ -1,6 +1,6 @@
 {
   "name": "sb",
-  "version": "0.1.0+codex.20261201.2",
+  "version": "0.1.0+codex.20261201.3",
   "description": "Code-change workflows with evidence-based review and conditional independent audit for Codex.",
   "author": {
     "name": "Local developer"

@@ -15,9 +15,9 @@ cat > claude <<'STUB'
 #!/bin/sh
 exec jq --unbuffered -c '
   .message.content |
-  if contains("You are parser.") and contains("Coordinator: main") and endswith("FROM main\nstart") then
+  if contains("You are parser.") and contains("Coordinator: main") and contains("fixtures") and (contains("fixture-only context") | not) and endswith("FROM main\nstart") then
     "TO fixtures: which input?\nKeep this line.\n"
-  elif contains("You are fixtures.") and endswith("FROM parser\nwhich input?\nKeep this line.\n") then
+  elif contains("You are fixtures.") and contains("fixture-only context") and (contains("parser-only context") | not) and endswith("FROM parser\nwhich input?\nKeep this line.\n") then
     "TO parser:\tempty"
   elif . == "FROM fixtures\nempty" then "TO native-review: verify empty"
   elif . == "FROM native-review\nverified" then "TO main: done"
@@ -27,8 +27,8 @@ exec jq --unbuffered -c '
 STUB
 chmod +x claude
 cat > roster <<'JSON'
-{"parser":{"access":"read-only","preset":"opus","role":"parse"},
- "fixtures":{"access":"read-only","preset":"opus","role":"check fixtures"},
+{"parser":{"access":"read-only","preset":"opus","role":"parser-only context"},
+ "fixtures":{"access":"read-only","preset":"opus","role":"fixture-only context"},
  "native-review":{"native":true,"role":"review fixtures"}}
 JSON
 
@@ -45,10 +45,8 @@ while IFS= read -r -t 10 line <&8; do
   if jq -e '.event == "message" and .to == "main" and .text == "done"' >/dev/null <<<"$line"; then break; fi
 done
 jq -es '[.[] | select(.event == "message") | [.sender,.to,.text]] == [
-  ["main","parser","start"], ["parser","fixtures","which input?\nKeep this line.\n"],
-  ["fixtures","parser","empty"], ["parser","native-review","verify empty"],
-  ["native-review","parser","verified"], ["parser","main","done"]
-]' events >/dev/null
+  ["parser","native-review","verify empty"], ["parser","main","done"]
+] and all(.[]; (tostring | contains("Keep this line.") | not))' events >/dev/null
 wait "$team_pid"
 team_pid=''
 exec 7>&- 8<&-

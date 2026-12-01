@@ -75,7 +75,7 @@ while IFS= read -r name; do
   mkfifo "$f/in"
   jq -r --arg n "$name" --arg rules "$2" '
     $rules + "\n\nYou are " + $n + ". Your assignment and ownership: " + .[$n].role +
-    "\nCoordinator: main. Team roles: " + (map_values(.role)|tojson) +
+    "\nCoordinator: main. Available peers: " + (keys_unsorted - [$n] | tojson) +
     ". Start your final reply with TO <name>: followed by your message. Address one teammate per turn. " +
     "Send results, scope decisions and blockers to main. Only main can change assignments."
   ' <<<"$roster" > "$f/intro"
@@ -131,11 +131,15 @@ route() {
   elif [[ $sender != main && $to != main ]]; then
     if ((hops >= 12)); then reason="Peer exchange limit; main must intervene"; else hops=$((hops+1)); fi
   fi
-  jq -c --arg s "$sender" --arg t "$to" --arg e "$reason" '
-    {event:"message",sender:$s,to:$t,text:.} |
-    if $e != "" then . + {event:"undelivered",error:$e} else . end
-  ' <<<"$msg"
-  if [[ -n $reason || ${providers[i]} == host || ${providers[i]} == native ]]; then return; fi
+  if [[ -n $reason ]]; then
+    jq -nc --arg s "$sender" --arg t "$to" --arg e "$reason" \
+      '{event:"undelivered",sender:$s,to:$t,error:$e}'
+    return
+  fi
+  if [[ ${providers[i]} == host || ${providers[i]} == native ]]; then
+    jq -c --arg s "$sender" --arg t "$to" '{event:"message",sender:$s,to:$t,text:.}' <<<"$msg"
+    return
+  fi
   f="$work/w$i"
   local fd=$((10+i))
   payload=$(jq -c --arg s "$sender" '"FROM " + $s + "\n" + .' <<<"$msg")
