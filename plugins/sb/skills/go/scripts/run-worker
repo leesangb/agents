@@ -2,25 +2,47 @@
 set -eu
 
 usage() {
-  echo 'Usage: run-worker <sol|solf|solu|astra|astraf|opus|fable> <read-only|workspace-write> < assignment' >&2
+  echo 'Usage: run-worker <preset> <read-only|workspace-write> [--resume <session-id>] < message' >&2
+  echo '       run-worker team <roster.json>' >&2
   exit 2
 }
 
-[ "$#" -eq 2 ] || usage
+scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+worker_instructions() {
+  awk 'body {print; next} /^---$/ && ++delimiters == 2 {body = 1}' "$scripts/../../../agents/go-worker.md"
+}
+
+[ "$#" -ge 2 ] || usage
+if [ "$1" = team ]; then
+  [ "$#" -eq 2 ] || usage
+  exec /bin/bash "$scripts/worker-team.sh" "$2" "$(worker_instructions)"
+fi
+
 preset=$1
 access=$2
+shift 2
 case "$access" in read-only|workspace-write) ;; *) usage ;; esac
 case "$preset" in
   sol|solf|solu) model=gpt-6.2-sol ;;
   astra|astraf) model=gpt-6.2-astra ;;
-  opus|fable) ;;
+  opus) model=claude-opus-5-5 ;;
+  fable) model=claude-fable-5-2 ;;
   *) usage ;;
 esac
 
-plugin_root=$(CDPATH= cd -- "$(dirname -- "$0")/../../.." && pwd)
-worker_instructions=$(awk 'body {print; next} /^---$/ && ++delimiters == 2 {body = 1}' "$plugin_root/agents/go-worker.md")
-assignment=$(cat)
-[ -n "$assignment" ] || { echo 'Missing worker assignment on stdin.' >&2; exit 2; }
+# The team router consumes the settings line before reading provider events.
+stream=false
+if [ "${1-}" = --team-stream ]; then
+  stream=true
+  shift
+fi
+session=''
+if [ "$#" -ne 0 ]; then
+  [ "$#" -eq 2 ] && [ "$1" = --resume ] || usage
+  session=$2
+  case "$session" in *[!0-9a-f-]*) usage ;; esac
+  case "$session" in ????????-????-????-????-????????????) ;; *) usage ;; esac
+fi
 
 case "$preset" in
   opus|fable)
@@ -29,10 +51,12 @@ case "$preset" in
     else
       set -- --permission-mode acceptEdits --disallowedTools Agent
     fi
-    if [ "$preset" = fable ]; then
-      set -- claude -p --model claude-fable-5-2 --effort medium "$@"
-    else
-      set -- claude -p --model claude-opus-5-5 --effort high "$@"
+    case "$preset" in opus) effort=high ;; fable) effort=medium ;; esac
+    set -- claude -p --model "$model" --effort "$effort" "$@"
+    if [ -n "$session" ]; then set -- "$@" --resume "$session"; fi
+    if "$stream"; then
+      printf '{"provider":"claude"}\n'
+      exec "$@" --input-format stream-json --output-format stream-json --verbose
     fi
     ;;
   *)
@@ -41,12 +65,26 @@ case "$preset" in
       solf|astraf) tier=fast ;;
       solu) tier=ultrafast ;;
     esac
-    set -- codex exec --sandbox "$access" --model "$model" -c 'model_reasoning_effort="high"' -c "service_tier=\"$tier\"" -
+    if "$stream"; then
+      case "$tier" in fast) tier=priority ;; esac
+      printf '{"provider":"codex","model":"%s","serviceTier":"%s"}\n' "$model" "$tier"
+      exec codex app-server
+    fi
+    set -- codex exec --sandbox "$access" --model "$model" -c 'model_reasoning_effort="high"' -c "service_tier=\"$tier\""
+    if [ -n "$session" ]; then set -- "$@" resume "$session"; fi
+    set -- "$@" -
     ;;
 esac
 
+assignment=$(cat)
+[ -n "$assignment" ] || { echo 'Missing message on stdin.' >&2; exit 2; }
+if [ -n "$session" ]; then
+  exec "$@" <<EOF
+$assignment
+EOF
+fi
 exec "$@" <<EOF
-$worker_instructions
+$(worker_instructions)
 
 $assignment
 EOF

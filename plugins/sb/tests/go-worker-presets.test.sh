@@ -49,3 +49,10 @@ grep -Fx 'claude-fable-5-2' arguments
 grep -Fx 'medium' arguments
 grep -Fx 'plan' arguments
 grep -Fx 'Read,Glob,Grep' arguments
+
+session=2de7b6e4-124b-4971-8fea-0e31439d2801
+for preset in solu opus; do
+  printf '%s\n' "$task" | "$runner" "$preset" read-only --resume "$session"
+  grep -Fx "$session" arguments
+  [ "$(cat brief)" = "$task" ]
+done

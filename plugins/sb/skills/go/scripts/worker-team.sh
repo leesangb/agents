@@ -1,0 +1,241 @@
+#!/bin/bash
+# Bash 3.2 is sufficient, including on macOS.
+set -eo pipefail
+umask 077
+scripts=$(cd -- "$(dirname -- "$0")" && pwd)
+die() { printf '%s\n' "$*" >&2; exit 1; }
+command -v jq >/dev/null || die "run-worker team requires jq"
+roster=$(jq -ces '
+  def valid: type == "object" and length > 0 and all(to_entries[];
+    (.key != "main" and (.key | test("^[a-z][a-z0-9_-]{0,47}$"))) and
+    (.value.role | type == "string" and test("\\S")) and
+    (.value.native == true or ((.value.preset|type) == "string" and
+      (.value.access == "workspace-write" or .value.access == "read-only") and
+      (.value.session == null or (.value.session | type == "string" and
+        test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"))))));
+  if length != 1 or (.[0]|valid|not) then error("Invalid worker roster") else .[0] end |
+  [.[]|select(.native != true)|.session // empty] as $ids |
+  if ($ids|unique|length) != ($ids|length) then error("Duplicate worker session") else . end
+' -- "$1")
+work=$(mktemp -d)
+groups=()
+cleanup() {
+  local pid attempt alive
+  set +m
+  trap - EXIT INT TERM HUP PIPE
+  for pid in "${groups[@]}"; do kill -TERM -- "-$pid" 2>/dev/null || :; done
+  for ((attempt=0; attempt<30; attempt++)); do
+    alive=false
+    for pid in "${groups[@]}"; do
+      if kill -0 -- "-$pid" 2>/dev/null; then alive=true; break; fi
+    done
+    "$alive" || break
+    sleep 0.1
+  done
+  for pid in "${groups[@]}"; do kill -KILL -- "-$pid" 2>/dev/null || :; done
+  wait 2>/dev/null || :
+  rm -rf -- "$work"
+}
+trap 'cleanup 2>/dev/null' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+trap 'exit 1' PIPE
+
+# Only short file names share the notification pipe. Arbitrarily long JSON lines
+# from simultaneous writers stay separate, and are removed after dispatch.
+mkfifo "$work/events"
+exec 3<>"$work/events"
+publish() {
+  local src=$1 seq=0 line
+  while IFS= read -r line || [[ -n $line ]]; do
+    printf '%s\n' "$line" > "$work/$src.$seq"
+    printf '%s %d\n' "$src" "$seq" >&3
+    seq=$((seq+1))
+  done
+  printf '%s eof\n' "$src" >&3
+}
+
+names=(main)
+providers=(host)
+starting=0 active=0 steering=0 serial=2 hops=0 closing=false
+# Each background pipeline gets its own process group, including provider tools.
+set -m
+while IFS= read -r name; do
+  i=${#names[@]}
+  names[i]=$name
+  spec=$(jq -c --arg n "$name" '.[$n]' <<<"$roster")
+  if jq -e '.native == true' >/dev/null <<<"$spec"; then providers[i]=native; continue; fi
+  access[i]=$(jq -r .access <<<"$spec")
+  sessions[i]=$(jq -r '.session // ""' <<<"$spec")
+  preset=$(jq -r .preset <<<"$spec")
+  args=("$preset" "${access[i]}" --team-stream)
+  if [[ -n ${sessions[i]} ]]; then args+=(--resume "${sessions[i]}"); fi
+  mkdir "$work/w$i"
+  f="$work/w$i"
+  mkfifo "$f/in"
+  jq -r --arg n "$name" --arg rules "$2" '
+    $rules + "\n\nYou are " + $n + ". Your assignment and ownership: " + .[$n].role +
+    "\nCoordinator: main. Team roles: " + (map_values(.role)|tojson) +
+    ". Start your final reply with TO <name>: followed by your message. Address one teammate per turn. " +
+    "Send results, scope decisions and blockers to main. Only main can change assignments."
+  ' <<<"$roster" > "$f/intro"
+  providers[i]=pending
+  queued[i]=0 consumed[i]=0 busy[i]=0
+  starting=$((starting+1))
+  (
+    set +m
+    "$scripts/run-worker" "${args[@]}" <"$f/in" 3>&- |
+      jq --unbuffered -c -f "$scripts/worker-events.jq" 3>&- | publish "$i"
+  ) &
+  groups+=("$!")
+  # Bash 3 has no {var}>file syntax. Only the internally assigned integer enters eval.
+  fd=$((10+i))
+  eval 'exec '"$fd"'>"$f/in"'
+done < <(jq -r 'keys_unsorted[]' <<<"$roster")
+((starting > 0)) || die "A CLI team requires a CLI worker"
+
+ready_worker() {
+  starting=$((starting-1))
+  if ((starting == 0)); then
+    jq -c '{event:"ready",workers:keys_unsorted}' <<<"$roster"
+    publish 0 <&4 &
+    groups+=("$!")
+  fi
+}
+exec 4<&0
+
+# Worker indexes and payloads are local to the current dispatch.
+send_next() {
+  local i=$1 f="$work/w$1" fd=$((10+$1)) payload
+  if ((busy[i] || consumed[i] == queued[i])); then return; fi
+  payload="$f/q${consumed[i]}"
+  consumed[i]=$((consumed[i]+1))
+  busy[i]=1
+  active=$((active+1))
+  if [[ ${providers[i]} == claude ]]; then
+    jq -c '{type:"user",message:{role:"user",content:.}}' "$payload" >&"$fd"
+  else
+    serial=$((serial+1))
+    jq -c --arg s "${sessions[i]}" --argjson id "$serial" '
+      {id:$id,method:"turn/start",params:{threadId:$s,input:[{type:"text",text:.}]}}
+    ' "$payload" >&"$fd"
+  fi
+  rm -- "$payload"
+}
+
+route() {
+  local sender=$1 to=$2 msg=$3 steer=${4:-false} i f reason="" payload
+  for ((i=0; i<${#names[@]}; i++)); do [[ ${names[i]} != "$to" ]] || break; done
+  if [[ $sender == "$to" ]] || ((i == ${#names[@]})); then
+    reason="Unknown recipient or self-address"
+  elif [[ $sender != main && $to != main ]]; then
+    if ((hops >= 12)); then reason="Peer exchange limit; main must intervene"; else hops=$((hops+1)); fi
+  fi
+  jq -c --arg s "$sender" --arg t "$to" --arg e "$reason" '
+    {event:"message",sender:$s,to:$t,text:.} |
+    if $e != "" then . + {event:"undelivered",error:$e} else . end
+  ' <<<"$msg"
+  if [[ -n $reason || ${providers[i]} == host || ${providers[i]} == native ]]; then return; fi
+  f="$work/w$i"
+  local fd=$((10+i))
+  payload=$(jq -c --arg s "$sender" '"FROM " + $s + "\n" + .' <<<"$msg")
+  if [[ -f $f/intro ]]; then
+    payload=$(jq -c --rawfile intro "$f/intro" '$intro + "\n" + .' <<<"$payload")
+    rm -- "$f/intro"
+  fi
+  if [[ $steer == true && -n ${turns[i]} ]]; then
+    serial=$((serial+1))
+    printf '%s\n' "$msg" > "$f/steer$serial"
+    steering=$((steering+1))
+    jq -c --argjson id "$serial" --arg s "${sessions[i]}" --arg t "${turns[i]}" '
+      {id:$id,method:"turn/steer",params:{threadId:$s,expectedTurnId:$t,input:[{type:"text",text:.}]}}
+    ' <<<"$payload" >&"$fd"
+  else
+    printf '%s\n' "$payload" > "$f/q${queued[i]}"
+    queued[i]=$((queued[i]+1))
+    send_next "$i"
+  fi
+}
+
+record_session() {
+  local id=$1
+  [[ -n $id && $id != null ]] || die "$name returned an empty session ID"
+  [[ -z ${sessions[i]} || ${sessions[i]} == "$id" ]] || die "$name resumed a different session"
+  sessions[i]=$id
+  jq -nc --arg w "$name" --arg s "$id" '{event:"session",worker:$w,session:$s}'
+}
+
+while ! "$closing" || ((active || steering)); do
+  read -r i seq <&3
+  name=${names[i]}
+  if [[ $seq == eof ]]; then
+    ((i == 0)) || die "$name exited unexpectedly"
+    closing=true
+    continue
+  fi
+  file="$work/$i.$seq"
+  IFS= read -r line < "$file"
+  rm -- "$file"
+  if ((i == 0)); then
+    if "$closing"; then continue; fi
+    if jq -e '. == {close:true}' >/dev/null <<<"$line"; then closing=true; continue; fi
+    jq -e '(.to|type) == "string" and (.text|type == "string" and test("\\S")) and
+      ((.sender // "main")|type == "string" and test("^[a-z][a-z0-9_-]{0,47}$"))' >/dev/null <<<"$line" ||
+      die "Expected an addressed message with nonempty text"
+    sender=$(jq -r '.sender // "main"' <<<"$line")
+    if [[ $sender == main ]]; then hops=0
+    elif ! jq -e --arg s "$sender" '.[$s].native == true' >/dev/null <<<"$roster"; then die "Invalid host sender: $sender"; fi
+    route "$sender" "$(jq -r .to <<<"$line")" "$(jq -c .text <<<"$line")" "$(jq -r --arg s "$sender" '$s == "main" and .steer == true' <<<"$line")"
+    continue
+  fi
+
+  f="$work/w$i"
+  fd=$((10+i))
+  kind=$(jq -r '.[0]' <<<"$line")
+  case "$kind" in
+    provider)
+      providers[i]=$(jq -r '.[1].provider' <<<"$line")
+      if [[ ${providers[i]} == codex ]]; then
+        printf '%s\n' "$line" > "$f/settings"
+        printf '%s\n' '{"id":1,"method":"initialize","params":{"clientInfo":{"name":"sb-go","version":"1"}}}' >&"$fd"
+      else ready_worker; fi ;;
+    response)
+      id=$(jq -r '.[1].id | numbers' <<<"$line")
+      if [[ $id =~ ^[0-9]+$ && -f $f/steer$id ]]; then
+        jq -c --arg w "$name" --slurpfile msg "$f/steer$id" '.[1] |
+          if .error then {event:"undelivered",worker:$w,text:$msg[0],error}
+          else {event:"steered",worker:$w,turn:.result.turnId} end' <<<"$line"
+        rm -- "$f/steer$id"
+        steering=$((steering-1))
+      elif jq -e '.[1].error' >/dev/null <<<"$line"; then die "$name: $line"
+      elif [[ $id == 1 ]]; then
+        printf '%s\n' '{"method":"initialized"}' >&"$fd"
+        jq -c --arg cwd "$PWD" --arg a "${access[i]}" --arg s "${sessions[i]}" '.[1] |
+          {id:2,method:"thread/start",params:{model,serviceTier,cwd:$cwd,sandbox:$a,
+            approvalPolicy:"never",config:{model_reasoning_effort:"high"}}} |
+          if $s != "" then .method="thread/resume" | .params.threadId=$s else . end' "$f/settings" >&"$fd"
+      elif [[ $id == 2 ]]; then
+        record_session "$(jq -r '.[1].result.thread.id' <<<"$line")"
+        ready_worker
+      fi ;;
+    request)
+      jq -c '.[1] | {id,error:{code:-32601,message:"Unsupported worker request"}}' <<<"$line" >&"$fd"
+      jq -c --arg w "$name" '.[1] | {event:"request_declined",worker:$w,method}' <<<"$line" ;;
+    session) record_session "$(jq -r '.[1]' <<<"$line")" ;;
+    started)
+      turns[i]=$(jq -r '.[1]' <<<"$line")
+      jq -c --arg w "$name" '{event:"started",worker:$w,turn:.[1]}' <<<"$line" ;;
+    answer) jq -c '.[1]' <<<"$line" > "$f/answer" ;;
+    failed) die "$name: $line" ;;
+    finished)
+      busy[i]=0 turns[i]=''
+      active=$((active-1))
+      if [[ ${providers[i]} == claude ]]; then answer=$(jq -c '.[1]' <<<"$line")
+      elif [[ -f $f/answer ]]; then answer=$(cat "$f/answer"); rm -- "$f/answer"
+      else answer='""'; fi
+      address='^TO (?<to>[a-z][a-z0-9_-]{0,47}):[ \t]?'
+      to=$(jq -r --arg re "$address" '[capture($re).to][0] // "main"' <<<"$answer")
+      route "$name" "$to" "$(jq -c --arg re "$address" 'sub($re;"")' <<<"$answer")"
+      send_next "$i" ;;
+  esac
+done

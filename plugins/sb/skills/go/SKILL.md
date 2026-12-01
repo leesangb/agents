@@ -17,21 +17,23 @@ The full `worker: <preset>` form also works on invocation or in a follow-up. Kee
 | Short name | Worker preset | From Codex | From Claude Code |
 | --- | --- | --- | --- |
 | — | `inherit` | Native `sb-go-worker` | Native `sb:go-worker` |
-| `sol` | `sol-6.2 high` | CLI worker `sol` | CLI worker `sol` |
-| `solf` | `sol-6.2 high fast` | CLI worker `solf` | CLI worker `solf` |
-| `solu` | `sol-6.2 high ultrafast` | CLI worker `solu` | CLI worker `solu` |
-| `astra` | `astra 6.2 high` | CLI worker `astra` | CLI worker `astra` |
-| `astraf` | `astra 6.2 high fast` | CLI worker `astraf` | CLI worker `astraf` |
+| `sol` | `sol-6.2 high` | Native at matching speed, else CLI `sol` | CLI worker `sol` |
+| `solf` | `sol-6.2 high fast` | Native at matching speed, else CLI `solf` | CLI worker `solf` |
+| `solu` | `sol-6.2 high ultrafast` | Native at matching speed, else CLI `solu` | CLI worker `solu` |
+| `astra` | `astra 6.2 high` | Native at matching speed, else CLI `astra` | CLI worker `astra` |
+| `astraf` | `astra 6.2 high fast` | Native at matching speed, else CLI `astraf` | CLI worker `astraf` |
 | `opus` | `opus 5.5 high` | CLI worker `opus` | Native `sb:go-worker-opus` |
 | `fable` | `fable 5.2 medium` | CLI worker `fable` | Native `sb:go-worker-fable` |
 
-Named Sol and Astra workers run in a separate Codex CLI session with an explicit service tier. `sol` and `astra` use standard speed even when the main session runs at another speed.
+Codex native workers share Main's speed. When the **active thread's** speed is known to match the preset, spawn `sb-go-worker` with `fork_turns: "none"`, the selected model (`gpt-6.2-sol` or `gpt-6.2-astra`) and `reasoning_effort: "high"`. Use the CLI when the speeds differ, the active speed is unknown, or the worker needs a fixed tier throughout. A config default or a list of supported tiers does not establish the active speed.
 
 For native workers, send the assignment through the host's agent tool. For a pinned Claude role, include the body of the shared [Go worker instructions](../../agents/go-worker.md) and omit model and effort overrides so the role's exact settings apply. When the preset changes, finish or stop the previous writer before assigning its files to the new one.
 
-For a CLI worker, run the bundled [run-worker](scripts/run-worker) from the assigned checkout. Pass the table's CLI worker name and `read-only` or `workspace-write` according to the current grant. Send the scoped assignment on standard input as data. Include the relevant workflow instructions inline when the CLI cannot read their location. The command runs the chosen model as the writer; collect its exit status and output, then check its changes. For follow-up work, include the prior result, current checkout and remaining check. Use a CLI worker only within permissions the host grants the task. Surface an unavailable CLI, model, tier, or permission and keep the selected preset. Switching models requires the user's choice.
+For a one-shot CLI assignment, run [run-worker](scripts/run-worker) in the assigned checkout with the preset and granted access. Pass the brief on stdin, including any workflow instructions the child cannot read. Collect its exit status and verify its work.
 
-The child CLI needs its normal login, provider connection and session storage. When the host explicitly disables network access in the sandbox, request approval for the exact worker command and assignment before launching it. Use the same permission flow if the host blocks login or session storage. Check the original process and worktree before retrying a failed launch so two workers cannot edit the same files.
+For a conversation, including a single CLI worker likely to need follow-ups, use the [worker conversation protocol](playbooks/worker-conversations.md) from the first turn. Give each participant its own name and ownership, name its available peers and identify `main` as coordinator. Workers can ask one another about their assignments. Main answers questions about scope, permissions and user intent. Use native messaging for native teams and the bundled router for CLI peers. Keep blinded or independent assignments in separate sessions without a shared roster. Preserve the selected preset and report an unavailable worker or permission to Main.
+
+The child CLI needs its normal login, provider connection and session storage. When the host explicitly disables network access in the sandbox, request approval for the worker invocation, its participants and their scoped assignments before launching it. Use the same permission flow if the host blocks login or session storage. Check the original process and worktree before retrying a failed launch so two workers cannot edit the same files.
 
 ## Choose the workflow by the requested outcome
 
