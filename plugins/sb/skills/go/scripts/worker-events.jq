@@ -1,7 +1,7 @@
 # Drop stream deltas before they reach the router. Route only final replies.
 if .provider then ["provider", .]
 elif .method and has("id") then ["request", {id, method}, .params.threadId]
-elif has("id") then ["response", {id, result: {serviceTier: .result.serviceTier, thread: {id: .result.thread.id}, turnId: .result.turnId}, error}]
+elif has("id") then ["response", {id, result: {cwd: .result.cwd, serviceTier: .result.serviceTier, thread: {id: .result.thread.id}, turnId: .result.turnId}, error}]
 elif .method == "turn/started" then ["started", .params.turn.id, .params.threadId]
 elif .method == "item/completed" and .params.item.type == "agentMessage"
      and .params.item.phase != "commentary" then ["answer", .params.item.text, .params.threadId]

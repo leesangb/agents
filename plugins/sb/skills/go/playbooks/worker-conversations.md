@@ -19,7 +19,7 @@ Use IDs returned for this assignment, with the original checkout, preset and acc
 
 ## Start a CLI conversation
 
-From the assigned checkout, launch `run-worker team <roster.json>` with Bash and jq and keep its stdin open. Use a private temporary roster created by Main. The keys are stable names within this conversation. Each CLI entry specifies the selected preset, granted access and owned work. Codex entries run as separate threads on one app server owned by this team. Closing the team cleans up that server and its workers. The user's shared daemon has its own lifecycle. A native entry refers to a worker Main has already spawned.
+From the assigned checkout, launch `run-worker team <roster.json>` with Bash and jq and keep its stdin open. Use a private temporary roster created by Main. The keys are stable names within this conversation. Each CLI entry specifies the selected preset, granted access and owned work. Set its optional `cwd` to an existing worktree directory. Relative paths resolve from the router’s launch directory, which is also the default. The host owns an already-spawned native worker’s working directory. Use a CLI entry when the host cannot start that worker in the required checkout. Codex entries run as separate threads on one app server owned by this team. Closing the team cleans up that server and its workers. The user's shared daemon has its own lifecycle. A native entry refers to a worker Main has already spawned.
 
 ```json
 {
@@ -39,6 +39,12 @@ Pass later messages to the same process. Use a writable stdin session in a termi
 The launcher supplies each CLI worker's role and messaging instructions. CLI peers exchange messages inside the router. Its `message` events carry only questions or results addressed to Main and messages Main must forward to native workers.
 
 For a mixed team, register the native worker as `{"native":true,"role":"..."}`. On a message addressed to that worker, send the text and actual sender through the host tool. Return its reply on stdin, for example `{"sender":"reviewer","to":"parser","text":"The empty-input fixture already exists."}`. Only Main and registered native workers can originate messages through stdin. Keep independent review or blinded evaluation outside this team.
+
+## Parallel worktrees
+
+Create one worktree and branch per independent change from the agreed base. For example, launch the router from the integration checkout and set the parser worker’s `cwd` to `../parser` and the fixtures worker’s to `../fixtures`. Send each its assignment. A peer can ask about an interface or exchange a commit ID while each worker edits its own files. The router keeps the team connected across directories.
+
+Have each worker verify its change in its worktree. When integration is authorized, commit each change on its branch, merge the branches into the integration checkout, and run the check that requires both changes. Use the original worktree when resuming each worker.
 
 ## Follow up and close
 

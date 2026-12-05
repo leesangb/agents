@@ -9,6 +9,8 @@ roster=$(jq -ces '
   def valid: type == "object" and length > 0 and all(to_entries[];
     (.key != "main" and (.key | test("^[a-z][a-z0-9_-]{0,47}$"))) and
     (.value.role | type == "string" and test("\\S")) and
+    ((.value | has("cwd") | not) or (.value.native != true and
+      (.value.cwd | type == "string" and length > 0 and (test("[[:cntrl:]]") | not)))) and
     (.value.native == true or ((.value.preset|type) == "string" and
       (.value.access == "workspace-write" or .value.access == "read-only") and
       (.value.session == null or (.value.session | type == "string" and
@@ -66,6 +68,9 @@ while IFS= read -r name; do
   names[i]=$name
   spec=$(jq -c --arg n "$name" '.[$n]' <<<"$roster")
   if jq -e '.native == true' >/dev/null <<<"$spec"; then providers[i]=native; continue; fi
+  directory=$(jq -r '.cwd // "."' <<<"$spec")
+  [[ $directory == /* ]] || directory="$PWD/$directory"
+  directories[i]=$(cd -P -- "$directory" && pwd -P) || die "$name: cannot use working directory $directory"
   access[i]=$(jq -r .access <<<"$spec")
   sessions[i]=$(jq -r '.session // ""' <<<"$spec")
   preset=$(jq -r .preset <<<"$spec")
@@ -94,7 +99,10 @@ while IFS= read -r name; do
   mkfifo "$f/in"
   (
     set +m
-    "${command[@]}" <"$f/in" 3>&- |
+    (
+      if [[ ${providers[i]} == claude ]]; then cd -- "${directories[i]}" || exit 1; fi
+      exec "${command[@]}"
+    ) <"$f/in" 3>&- |
       jq --unbuffered -c -f "$scripts/worker-events.jq" 3>&- | publish "$i"
   ) &
   groups+=("$!")
@@ -247,14 +255,17 @@ while ! "$closing" || ((active || steering)); do
           serial=$((serial+1))
           owners[serial]=$w
           opening[w]=$serial
-          jq -c --argjson id "$serial" --arg cwd "$PWD" --arg a "${access[w]}" --arg s "${sessions[w]}" '
+          jq -c --argjson id "$serial" --arg cwd "${directories[w]}" --arg a "${access[w]}" --arg s "${sessions[w]}" '
             {id:$id,method:"thread/start",params:{model,serviceTier,cwd:$cwd,sandbox:$a,
               approvalPolicy:"never",config:{model_reasoning_effort:"high"}}} |
-            if $s != "" then .method="thread/resume" | .params.threadId=$s else . end' "$work/w$w/settings" >&"$fd"
+            if $s != "" then .method="thread/resume" | del(.params.cwd) | .params.threadId=$s else . end' "$work/w$w/settings" >&"$fd"
         done
       elif [[ $id == "${opening[i]}" ]]; then
         jq -e --slurpfile spec "$f/settings" '.[1].result.serviceTier == $spec[0].serviceTier' >/dev/null <<<"$line" ||
           die "$name did not receive its requested service tier"
+        opened_cwd=$(jq -r '.[1].result.cwd // empty' <<<"$line")
+        [[ $opened_cwd -ef ${directories[i]} ]] ||
+          die "$name did not open in its assigned working directory: ${directories[i]}"
         record_session "$(jq -r '.[1].result.thread.id' <<<"$line")"
         ready_worker
       fi ;;

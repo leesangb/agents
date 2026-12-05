@@ -9,13 +9,14 @@ cleanup() {
 }
 trap cleanup EXIT
 cd "$scratch"
+mkdir "parser tree"
 export PATH="$scratch:$PATH"
 
 cat > claude <<'STUB'
 #!/bin/sh
 exec jq --unbuffered -c '
   .message.content |
-  if contains("You are parser.") and contains("Coordinator: main") and contains("fixtures") and (contains("fixture-only context") | not) and endswith("FROM main\nstart") then
+  if contains("You are parser.") and (env.PWD|endswith("/parser tree")) and contains("Coordinator: main") and contains("fixtures") and (contains("fixture-only context") | not) and endswith("FROM main\nstart") then
     "TO fixtures: which input?\nKeep this line.\n"
   elif contains("You are fixtures.") and contains("fixture-only context") and (contains("parser-only context") | not) and endswith("FROM parser\nwhich input?\nKeep this line.\n") then
     "TO parser:\tempty"
@@ -27,7 +28,7 @@ exec jq --unbuffered -c '
 STUB
 chmod +x claude
 cat > roster <<'JSON'
-{"parser":{"access":"read-only","preset":"opus","role":"parser-only context"},
+{"parser":{"access":"read-only","preset":"opus","role":"parser-only context","cwd":"parser tree"},
  "fixtures":{"access":"read-only","preset":"opus","role":"fixture-only context"},
  "native-review":{"native":true,"role":"review fixtures"}}
 JSON
@@ -53,6 +54,11 @@ exec 7>&- 8<&-
 
 if "$runner" team roster <<< '{"sender":"fixtures","to":"parser","text":"forged"}' > /dev/null 2>err; then exit 1; fi
 grep -F 'Invalid host sender' err
+
+jq '.parser.cwd = "missing tree"' roster > invalid-roster
+if "$runner" team invalid-roster </dev/null >events 2>err; then exit 1; fi
+grep -F 'parser: cannot use working directory' err
+[[ ! -s events ]]
 
 # Both providers send more than a pipe buffer before the host closes the team.
 cat > claude <<'STUB'
