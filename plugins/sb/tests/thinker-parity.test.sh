@@ -14,4 +14,10 @@ for role in thinker go-worker go-comment-reviewer; do
     exit 1
   fi
 done
+# Pinned Claude roles receive their worker instructions from the role itself.
+for preset in opus fable; do
+  pinned_body=$(sed '1d; 2,/^---$/d' "$plugin_root/agents/go-worker-$preset.md")
+  shared_body=$(sed '1d; 2,/^---$/d' "$plugin_root/agents/go-worker.md")
+  [ "$pinned_body" = "$shared_body" ] || { echo "agent-parity: differing go-worker-$preset instructions" >&2; exit 1; }
+done
 printf '%s\n' 'agent-parity: ok'
