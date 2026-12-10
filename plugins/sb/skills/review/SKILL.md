@@ -21,7 +21,7 @@ Main owns scope, selection, evidence validation, and final disposition. Review o
 5. **Audit when warranted.** Use [Packet Audit Protocol](references/packet-audit.md) only when its separate-audit gate passes. That protocol owns the packet, verdict/state meaning, repairs, and targeted exchange.
 6. **Return the result or authorized fixes.** Preserve validation, types, security, accessibility, and data-loss safeguards. Use the common finding contract and causal explanation. Main finalizes severity/disposition and completes [Review Completion](references/finding-contract.md#review-completion), including its independent explanation check when applicable, before returning the checked text. Send only validated scoped blockers to the designated writer when fixes are authorized; delegated fixes use [Implement](../implement/SKILL.md). Recheck affected behavior and claims after changes. Unresolved evidence cannot itself authorize a fix.
 
-When artifact, contract, or evidence changes, version and recheck affected claims/coverage while retaining still-applicable work. Fast and PoC code workflows do not load review orchestration; Deep and Ultra supply their profiles.
+When artifact, contract, or evidence changes, version and recheck affected claims/coverage while retaining still-applicable work.
 
 ## Reviewer Assignment
 

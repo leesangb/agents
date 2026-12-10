@@ -23,7 +23,7 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 
 | Skill | Purpose |
 | --- | --- |
-| `code` | Plan and implement changes. |
+| `code` | Plan, implement, and verify a change. Add investigation or review when caller impact, risk, or the requested coverage calls for it. |
 | `go` | Invoke `$sb:go` in Codex or `/sb:go` in Claude Code to start an orchestration session. Use the existing SB workflow for the task. Main plans and verifies, and a designated worker makes workspace changes. The mode continues across follow-ups until you leave it. |
 | `review` | Review code, PRs, plans, and designs. |
 | `interrogate` | Probe a change for functional failures and rerun each reported case. |

@@ -1,6 +1,6 @@
 interface:
   display_name: "sb:code"
-  short_description: "Route executable changes through safe workflows"
+  short_description: "Plan, implement, and verify executable changes"
   default_prompt: "Use $sb:code to plan or implement this change using the relevant shared principles."
 
 policy:
