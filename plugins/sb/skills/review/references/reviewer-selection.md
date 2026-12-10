@@ -17,14 +17,11 @@ Main selects independent axes for concrete questions supported by the artifact o
 
 Read [Composition and Mechanisms](../../principle-composition-and-mechanisms/SKILL.md) only when composition evidence helps identify a concrete API or architecture question. Composition evidence alone does not satisfy their gates. Use [Analyze](../../analyze/SKILL.md) before review when behavior or impact still needs bounded investigation.
 
-## Profiles and Caps
+## Bound independent review
 
-Caps are upper bounds, never required counts. Caller-provided profiles/caps override generic scope caps. An auditor never consumes a reviewer slot.
+Use the caller’s explicit scope and reviewer limit. Otherwise a small change needs at most one independent reviewer. For broader changes, select up to three independent questions, or up to four across module or caller contracts. For an expensive-to-reverse plan decision, select at most two questions the plan evidence can resolve. The auditor is separate from these limits.
 
-- **Deep:** at most three signal-matched axes. When correctness is selected, include material simplification supported by [Simplicity and Coupling](../../principle-simplicity-and-coupling/SKILL.md): requirement overshoot, duplicate state/paths, unnecessary abstractions/dependencies/residue, and behavior-preservation evidence. Keep safeguards intact.
-- **Ultra:** at most two roster axes, plus at most one supplemental `simplicity` reviewer outside that cap. Select the supplement only for a concrete new abstraction, duplicate state/path, transitional residue, independently changing concepts coupled together, or material complexity whose question remains after verification. Use [Simplicity and Coupling](../../principle-simplicity-and-coupling/SKILL.md); otherwise record it as skipped.
-- **Plan review:** Ultra-only, for expensive-to-reverse decisions; at most two signal-matched axes from the plan and decision context.
-- **Generic:** small scope at most one; medium at most three; large cross-module or contract-changing scope at most four. Name omitted perspectives only when they affect the conclusion.
+When added complexity raises a concrete question about duplicated state, abstractions or coordinated changes, apply [Simplicity and Coupling](../../principle-simplicity-and-coupling/SKILL.md). Give it a separate reviewer only when the selected correctness, API or architecture review does not already cover that question.
 
 ## Concern Ownership
 

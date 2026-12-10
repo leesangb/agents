@@ -1,7 +1,5 @@
 # Planning and Resuming
 
-Shared policy for Fast, Deep, and Ultra. Tiers set rigor, not approval requirements.
-
 ## Required Plan Information
 
 Keep the canonical plan in the conversation, building on agreed context:
@@ -18,7 +16,7 @@ Use [Decision Trail](../../principle-decision-trail/SKILL.md) when long-running,
 
 ## Compact Plan Overview
 
-Before editing a new or materially updated task, show what will change, the approach, and completion checks in the user's language. Fast can use one sentence; Deep and Ultra expose the complete plan's consequential facts and choices. Show the caller-first outline as a short call flow or pseudocode when required. Fixed labels and headings are unnecessary. Follow-up fixes within the same plan need only explain the affected approach or check.
+Before editing a new or materially updated task, show what will change, the approach, and completion checks in the user's language. A sentence can cover a local change. Explain consequential choices and the evidence behind them when the approach affects callers or recovery. Show the caller-first outline as a short call flow or pseudocode when required. Fixed labels and headings are unnecessary. Follow-up fixes within the same plan need only explain the affected approach or check.
 
 ## Authorization and Resumption
 
@@ -34,4 +32,4 @@ Internal implementation may adapt while preserving accepted behavior, caller obl
 
 Completion includes the [principle-grounded explanation](../SKILL.md#reporting) of the implemented result.
 
-Continue until completion evidence supports the contract and material blockers are closed; a round count is not a stopping criterion. Pause the affected concern for contract/authority changes, oscillating fixes, repeated blockers without new evidence, or external dependencies. Report unresolved requirements and continue independent authorized work. Reroute to Ultra when investigation exceeds one bounded plan and needs dependent stages.
+Continue until completion evidence supports the contract and material blockers are closed; a round count is not a stopping criterion. Pause the affected concern for contract/authority changes, oscillating fixes, repeated blockers without new evidence, or external dependencies. Report unresolved requirements and continue independent authorized work. When later work depends on an earlier finding, verify that finding before planning the next stage.
