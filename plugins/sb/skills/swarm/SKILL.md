@@ -5,7 +5,7 @@ description: "Coordinate independent investigation slices or candidate compariso
 
 # Swarm
 
-Main frames the work, assigns independent concerns, validates the results, and returns one synthesis. Use the runtime's available [roles](../../roles.md) and tools rather than Cursor cloud-worker parameters or a fixed model roster.
+Main frames the work, assigns independent concerns, validates the results, and returns one synthesis. Use the runtime's available [roles](../../roles.md) and tools.
 
 ## Frame and Assign
 
@@ -13,7 +13,7 @@ Main frames the work, assigns independent concerns, validates the results, and r
 - Delegate only independent work whose result helps the task. Derive the number of agents from the requested coverage and available capacity, not the concurrency ceiling. Work directly when no useful split exists.
 - Use an `explorer` with [Analyze](../analyze/SKILL.md) for read-only code investigation. Use fresh `thinker` review assignments only through [Review](../review/SKILL.md); let it own reviewer selection and audits. Each assignment includes the concrete question, relevant raw evidence, criterion paths when needed, exclusions, and what proof to return.
 - For implementation, retain [Code](../code/SKILL.md)'s one designated writer and verification requirements. Read-only agents can investigate independent concerns alongside that writer. Writable candidate experiments require an explicitly permitted experimental scope and isolated owned workspaces; they do not authorize concurrent production writers. Tell every writer they are not alone, preserve others' edits, and define ownership and integration responsibility.
-- For measurements, specify the exact artifacts, method, and comparison conditions. Avoid contention that invalidates comparison. Use [Separate Independent State](../principle-separate-shared-state/SKILL.md) for write ownership and [Performance Evidence](../principle-performance-evidence/SKILL.md) for measured claims.
+- For measurements, specify the exact artifacts, method, and comparison conditions. Avoid contention that invalidates comparison. Use [Separate Independent State](../principle-separate-shared-state/SKILL.md) for write ownership and [Validate Performance and Evaluation Claims](../principle-performance-evidence/SKILL.md) for measured claims.
 
 ## Collect and Synthesize
 

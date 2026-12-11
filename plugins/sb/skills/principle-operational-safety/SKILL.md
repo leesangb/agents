@@ -11,7 +11,7 @@ Trace reachable failure scenarios through inputs, state, and event sequences. As
 
 - Consider structural issues such as circular dependencies, hidden ownership, broad modules, premature abstraction, and mixed change axes when they produce an operational or debugging cost.
 - For retry/resume of state-changing operations, use [Re-execution Safety](../principle-reexecution-safety/SKILL.md) to identify repeated-run and partial-failure proof.
-- For performance claims or measured choices, use [Validate a Performance Claim](../principle-performance-evidence/SKILL.md) to establish a representative baseline, equivalent successful work, variation, and resource/complexity costs.
+- For performance claims or measured choices, use [Validate Performance and Evaluation Claims](../principle-performance-evidence/SKILL.md) to establish a representative baseline, equivalent successful work, variation, and resource/complexity costs.
 - Check guards, caller constraints, and recovery paths that defeat the concern. Distinguish a scenario possible in this system from one merely possible in principle, and identify missing evidence proportionally to the claimed impact.
 
 Compare a practical mitigation with the problem the change solves and the cost of its safeguards. Keep behavior, authorization, and ownership explicit.

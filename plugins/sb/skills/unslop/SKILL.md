@@ -5,7 +5,7 @@ description: "Remove vague claims, AI filler, jargon, and over-compression from 
 
 # Unslop
 
-Make the text concrete and readable without changing its claims, scope, or confidence. Match the requested language and voice; Korean defaults to calm, friendly banmal unless the user requests another register.
+Make the text concrete and readable without changing its claims, scope, or confidence. Match the requested language and voice; Korean defaults to calm, friendly banmal unless the user requests another register or the document being edited already uses one.
 
 ## Edit the Meaning, Then the Sentence
 
