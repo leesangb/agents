@@ -35,6 +35,8 @@ ID; prerequisites; kind (`contract-shaping` | `implementation recommendation`);
 evidence; credible options; recommended answer and reason; plan consequence
 ```
 
+Every frontier item has passed the gates above, so Main asks the user about each one. The kind states how the answer binds the plan. A `contract-shaping` answer is fixed for the writer. An `implementation recommendation` answer sets the direction, and the writer may adapt it while preserving the contract.
+
 ## Relay and Rounds
 
 - If the eligible frontier is non-empty, Main presents it as a numbered batch, preserving each planner-provided ID, evidence, options, recommendation, and consequence.

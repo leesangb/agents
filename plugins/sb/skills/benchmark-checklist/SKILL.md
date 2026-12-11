@@ -5,7 +5,7 @@ description: "Validate a benchmark harness and measured speedup or regression: c
 
 # Benchmark Checklist
 
-Use before reporting or acting on a performance measurement, including a before/after comparison, a regression, an implementation choice, or a hillclimb result. This is the performance procedure for [Performance and Evaluation Evidence](../principle-performance-evidence/SKILL.md); that principle owns evaluation-score interpretation.
+Use before reporting or acting on a performance measurement, including a before/after comparison, a regression, an implementation choice, or a hillclimb result. This is the performance procedure for [Validate Performance and Evaluation Claims](../principle-performance-evidence/SKILL.md); that principle owns evaluation-score interpretation.
 
 Write the expected claim with its unit, workload, measured region, artifact/version, and environment. Read the harness to establish what it times, counts, and omits. Answer the relevant questions with run evidence.
 

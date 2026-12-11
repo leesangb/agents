@@ -17,9 +17,9 @@ The full `worker: <preset>` form also works on invocation or in a follow-up. Kee
 | Short name | Worker preset | From Codex | From Claude Code |
 | --- | --- | --- | --- |
 | — | `inherit` | Native `sb-go-worker` | Native `sb:go-worker` |
-| `sol` | `sol-6.2 high` | Native at matching speed, else shared thread `sol` | CLI worker `sol` |
-| `solf` | `sol-6.2 high fast` | Native at matching speed, else shared thread `solf` | CLI worker `solf` |
-| `solu` | `sol-6.2 high ultrafast` | Native at matching speed, else shared thread `solu` | CLI worker `solu` |
+| `sol` | `sol 6.2 high` | Native at matching speed, else shared thread `sol` | CLI worker `sol` |
+| `solf` | `sol 6.2 high fast` | Native at matching speed, else shared thread `solf` | CLI worker `solf` |
+| `solu` | `sol 6.2 high ultrafast` | Native at matching speed, else shared thread `solu` | CLI worker `solu` |
 | `astra` | `astra 6.2 high` | Native at matching speed, else shared thread `astra` | CLI worker `astra` |
 | `astraf` | `astra 6.2 high fast` | Native at matching speed, else shared thread `astraf` | CLI worker `astraf` |
 | `opus` | `opus 5.5 high` | CLI worker `opus` | Native `sb:go-worker-opus` |

@@ -5,7 +5,7 @@ description: "Apply TypeScript coding guidance when reading, writing, or reviewi
 
 # TypeScript Best Practices
 
-Write TypeScript that states the intended result directly and preserves compiler-checkable evidence. Follow the repository's supported compiler, configuration, and established conventions. This skill replaces the personal `ts-coding-guideline.md`; it combines that guide with pstack's TypeScript guidance.
+Write TypeScript that states the intended result directly and preserves compiler-checkable evidence. Follow the repository's supported compiler, configuration, and established conventions.
 
 ## Prefer Values and Builtins
 

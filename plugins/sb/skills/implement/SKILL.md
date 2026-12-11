@@ -21,9 +21,9 @@ Omit comments that paraphrase the surrounding code. If a reader needs a comment 
 
 Run relevant existing checks first. Add or update tests only for changed observable behavior they do not protect or an explicit request; when a behavior test is needed, add the smallest distinguishing case, observe its expected failure, implement the correction, and verify it passes. Use [Behavioral Verification](../principle-behavioral-verification/SKILL.md) for scenario and boundary choices. Preserve validation, types, security, accessibility, error handling, data integrity, and performance-sensitive behavior.
 
-For a multi-step sweep or migration, apply [Sequence Verifiable Units](../principle-verifiable-units/SKILL.md). The implementation writer owns the baseline, unit checks, and final integrated verification.
+For a multi-step sweep or migration, apply [Sequence Verifiable Units](../principle-verifiable-units/SKILL.md). The writer owns the baseline, unit checks, and final integrated verification.
 
-When the contract permits retrying or resuming a state-changing operation, use [Re-execution Safety](../principle-reexecution-safety/SKILL.md) to choose evidence for repeated execution and partial failure. Main or the implementation writer owns running these checks.
+When the contract permits retrying or resuming a state-changing operation, use [Re-execution Safety](../principle-reexecution-safety/SKILL.md) to choose evidence for repeated execution and partial failure. The writer owns running these checks.
 
 When measuring performance or choosing an option from benchmark or evaluation results, use [Validate Performance and Evaluation Claims](../principle-performance-evidence/SKILL.md) before trusting the baseline or reporting a gain. Main owns running measurements.
 

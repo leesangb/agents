@@ -1,12 +1,14 @@
 # Runtime Roles
 
+`Main` is the agent that holds the user conversation. It owns scope, authority, delegation, and the final result; a delegated agent is never Main. The writer is whoever makes a task's workspace changes: Main, or the one `worker` (in a Go session, `go-worker`) that Main designates.
+
 Skills name delegated roles and fresh-context handoffs without runtime syntax. Use the column for the runtime you are running in; a role is a capability boundary, not a required delegation.
 
 | Role or term | Codex | Claude Code |
 | --- | --- | --- |
 | `explorer`: bounded read-only investigation | built-in `explorer` | built-in `Explore` agent |
 | `thinker`: read-only planning or review reasoning | `sb-thinker` profile | `sb:thinker` plugin agent |
-| `worker`: the single implementation writer | built-in `worker` | built-in `general-purpose` agent |
+| `worker`: the single delegated writer | built-in `worker` | built-in `general-purpose` agent |
 | `go-worker`: implementation or helper in an active Go session | `sb-go-worker` profile | `sb:go-worker` plugin agent |
 | `go-comment-reviewer`: scoped comment review in an active Go session | `sb-go-comment-reviewer` profile | `sb:go-comment-reviewer` plugin agent |
 | `general`: a tool-free check of supplied text | built-in `default` agent | built-in `general-purpose` agent |
