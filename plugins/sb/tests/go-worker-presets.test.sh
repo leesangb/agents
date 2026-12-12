@@ -29,8 +29,8 @@ done <<'PRESETS'
 sol gpt-6.2-sol default workspace-write
 solf gpt-6.2-sol fast workspace-write
 solu gpt-6.2-sol ultrafast workspace-write
-astra gpt-6.2-astra default read-only
-astraf gpt-6.2-astra fast read-only
+astra gpt-6.3-astra default read-only
+astraf gpt-6.3-astra fast read-only
 PRESETS
 
 grep -Fx "$task" brief

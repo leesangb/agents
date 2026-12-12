@@ -20,12 +20,12 @@ The full `worker: <preset>` form also works on invocation or in a follow-up. Kee
 | `sol` | `sol 6.2 high` | Native at matching speed, else shared thread `sol` | CLI worker `sol` |
 | `solf` | `sol 6.2 high fast` | Native at matching speed, else shared thread `solf` | CLI worker `solf` |
 | `solu` | `sol 6.2 high ultrafast` | Native at matching speed, else shared thread `solu` | CLI worker `solu` |
-| `astra` | `astra 6.2 high` | Native at matching speed, else shared thread `astra` | CLI worker `astra` |
-| `astraf` | `astra 6.2 high fast` | Native at matching speed, else shared thread `astraf` | CLI worker `astraf` |
+| `astra` | `astra 6.3 high` | Native at matching speed, else shared thread `astra` | CLI worker `astra` |
+| `astraf` | `astra 6.3 high fast` | Native at matching speed, else shared thread `astraf` | CLI worker `astraf` |
 | `opus` | `opus 5.5 high` | CLI worker `opus` | Native `sb:go-worker-opus` |
 | `fable` | `fable 5.2 medium` | CLI worker `fable` | Native `sb:go-worker-fable` |
 
-Codex native workers share Main's speed. When the **active thread's** speed is known to match the preset, spawn `sb-go-worker` with `fork_turns: "none"`, the selected model (`gpt-6.2-sol` or `gpt-6.2-astra`) and `reasoning_effort: "high"`. When the speeds differ, the active speed is unknown, or the worker needs a fixed tier throughout, use an independent thread on the local [shared Codex daemon](playbooks/worker-conversations.md#shared-codex-thread). A config default or a list of supported tiers does not establish the active speed.
+Codex native workers share Main's speed. When the **active thread's** speed is known to match the preset, spawn `sb-go-worker` with `fork_turns: "none"`, the selected model (`gpt-6.2-sol` or `gpt-6.3-astra`) and `reasoning_effort: "high"`. When the speeds differ, the active speed is unknown, or the worker needs a fixed tier throughout, use an independent thread on the local [shared Codex daemon](playbooks/worker-conversations.md#shared-codex-thread). A config default or a list of supported tiers does not establish the active speed.
 
 Launch every new native Go worker with a fresh conversation, including `inherit`. Use `fork_turns: "none"` in Codex and a new Agent call in Claude Code. The host loads the worker role. For a pinned Claude role, omit model and effort overrides. Continue the existing worker with the host’s messaging tool. In Claude Code use `SendMessage` with the Agent ID, including after completion. Give reachable peer IDs to workers with messaging access. Use Main as a relay when direct peer messaging is unavailable. When the preset changes, finish or stop the previous writer before assigning its files to the new one.
 
