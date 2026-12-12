@@ -1,27 +1,29 @@
 # Reviewer Selection
 
-Main selects independent axes for concrete questions supported by the artifact or accepted requirement. An axis selects criterion skills, not a separate reviewer workflow. These gates select independent help; Main's review coverage is established before delegation and is not limited to the selected axes. A changed caller contract or design choice can support a question before a defect is known, and passing tests do not resolve whether that choice is justified. Start with no reviewers; positive evidence earns each selection. Mechanical, generated, documentation-only, and tiny changes ordinarily need only Main's focused review unless independent review is explicitly requested.
+Start with Main. Use the axes below to identify relevant questions and criteria. Main can cover several axes directly when the evidence settles them. Honor requests for independent review. Otherwise delegate only a concrete question where an independent judgment could change the conclusion.
 
-## Axes and Positive Gates
+If a source reviewer is unavailable or unresponsive, Main investigates the question directly and reports any loss of requested independence. If the user made independent approval a prerequisite for a fix, hold that fix until approval arrives or the user changes the condition. Required audits still follow the [Packet Audit Protocol](packet-audit.md).
 
-| Axis | Select when | Judgment criteria |
+## Review questions
+
+| Axis | Question | Judgment criteria |
 | --- | --- | --- |
-| `correctness` | An explicit general code review covers a non-trivial executable diff, or non-mechanical logic leaves a correctness, regression, maintainability, dead-code, or leaky-abstraction question after deterministic checks. | [Correctness and Failure Paths](../../principle-correctness-and-failure-paths/SKILL.md) |
-| `tests` | Observable behavior changed and there is a question about verification placement, missing scenarios, or whether tests prove behavior. | [Behavioral Verification](../../principle-behavioral-verification/SKILL.md) |
-| `api` | A changed callable, cross-module interface, or call-site composition changes a caller obligation: setup, order, cleanup, lifecycle, errors, IDs, wrappers, callbacks, configuration, conversions, or a plausible builtin. Concrete evidence for one such obligation suffices; a signature change or known defect is not required. | [Caller Obligations](../../principle-caller-obligations/SKILL.md); [Deep Modules](../../principle-deep-modules/SKILL.md) when the question concerns depth or hidden mechanics. |
-| `architecture` | Responsibility or dependency direction changed and a distinct placement, depth, or change-axis question remains, such as two credible owners or hidden stateful mechanics. Caller pain alone does not select this axis. | [Responsibility and Change](../../principle-responsibility-and-change/SKILL.md); [Deep Modules](../../principle-deep-modules/SKILL.md) when the question concerns structural depth or locality. |
-| `intent` | A new abstraction, type, public name, or changed documentation may hide a concrete meaning, constraint, or rationale. | [Intent and Contracts](../../principle-intent-and-contracts/SKILL.md) |
-| `oop` | Inheritance, implementations, extension surfaces, mutable invariants, or substitution changed and a concrete behavioral-contract question exists. | [Behavioral Substitutability](../../principle-behavioral-substitutability/SKILL.md) |
-| `risk` | Trust, data mutation/deletion, migrations, rollout/configuration, shared state/cache, lifetimes, concurrency, or performance-sensitive paths leave a concrete failure, recovery, security, resource, or operational question after verification. | [Operational Safety](../../principle-operational-safety/SKILL.md) |
-| `spec` | Mapping an explicit specification or acceptance criterion to the artifact leaves a concrete compliance/omission question. | [Requirement Fidelity](../../principle-requirement-fidelity/SKILL.md) |
+| `correctness` | Does the executable path preserve expected behavior on success and failure? Where could a regression, dead branch, or hidden dependency remain? | [Correctness and Failure Paths](../../principle-correctness-and-failure-paths/SKILL.md) |
+| `tests` | Do the checks observe the promised behavior at the right boundary? What reachable failure could they miss? | [Behavioral Verification](../../principle-behavioral-verification/SKILL.md) |
+| `api` | What must callers set up, order, pass, convert, handle, or clean up, even if the signature is unchanged? Could a builtin carry that responsibility? | [Caller Obligations](../../principle-caller-obligations/SKILL.md) and [Deep Modules](../../principle-deep-modules/SKILL.md) for hidden mechanics |
+| `architecture` | Which owner can enforce the invariant? How do placement and dependency direction affect coordinated changes? | [Responsibility and Change](../../principle-responsibility-and-change/SKILL.md) and [Deep Modules](../../principle-deep-modules/SKILL.md) for structural depth |
+| `intent` | Do names, abstractions, types, and documentation convey the actual meaning, constraints, and rationale? | [Intent and Contracts](../../principle-intent-and-contracts/SKILL.md) |
+| `oop` | Do implementations and extensions preserve behavior and mutable invariants under substitution? | [Behavioral Substitutability](../../principle-behavioral-substitutability/SKILL.md) |
+| `risk` | How could trust boundaries, data changes, migrations, rollout, configuration, shared state, concurrency, or resource lifetimes affect safety, performance, or recovery? | [Operational Safety](../../principle-operational-safety/SKILL.md) |
+| `spec` | Which acceptance criteria are met, missing, or ambiguous? | [Requirement Fidelity](../../principle-requirement-fidelity/SKILL.md) |
 
-Read [Composition and Mechanisms](../../principle-composition-and-mechanisms/SKILL.md) only when composition evidence helps identify a concrete API or architecture question. Composition evidence alone does not satisfy their gates. Use [Analyze](../../analyze/SKILL.md) before review when behavior or impact still needs bounded investigation.
+Read [Composition and Mechanisms](../../principle-composition-and-mechanisms/SKILL.md) when composition helps resolve an API or architecture question. Use [Analyze](../../analyze/SKILL.md) when behavior or impact still needs bounded investigation.
 
 ## Bound independent review
 
 Use the caller’s explicit scope and reviewer limit. Otherwise a small change needs at most one independent reviewer. For broader changes, select up to three independent questions, or up to four across module or caller contracts. For an expensive-to-reverse plan decision, select at most two questions the plan evidence can resolve. The auditor is separate from these limits.
 
-When added complexity raises a concrete question about duplicated state, abstractions or coordinated changes, apply [Simplicity and Coupling](../../principle-simplicity-and-coupling/SKILL.md). Give it a separate reviewer only when the selected correctness, API or architecture review does not already cover that question.
+When added complexity raises a concrete question about duplicated state, abstractions or coordinated changes, apply [Simplicity and Coupling](../../principle-simplicity-and-coupling/SKILL.md) within the relevant review.
 
 ## Concern Ownership
 
