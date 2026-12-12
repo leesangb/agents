@@ -25,7 +25,7 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 | --- | --- |
 | `code` | Plan, implement, and verify a change. Add investigation or review when caller impact, risk, or the requested coverage calls for it. |
 | `go` | Invoke `$sb:go` in Codex or `/sb:go` in Claude Code to start an orchestration session. Use the existing SB workflow for the task. Main plans and verifies, and a designated worker makes workspace changes. The mode continues across follow-ups until you leave it. |
-| `review` | Review code, PRs, plans, and designs. |
+| `review` | Review code, PRs, plans, and designs. Ask for an independent review when you need a second judgment. |
 | `interrogate` | Probe a change for functional failures and rerun each reported case. |
 | `arena` | Compare independent solutions to the same task and verify the selected design. |
 | `zoom-out` | Reconsider a proposed solution, compare ways to reach the same outcome, and identify what would change the recommendation. |
@@ -34,6 +34,8 @@ Start with `code` or `review` and describe the outcome. Code compares candidate 
 | `why` | Investigate why code took its current shape. |
 
 Browse [all skills](plugins/sb/skills) and [shared principles](plugins/sb/principles/index.md).
+
+Review is read-only by default. To include fixes, say which findings to address. “Fix blockers” limits edits to validated blockers. “Fix all bugs” includes verified non-blocking bugs. Ask to apply design improvements if you want those included too.
 
 Append a preset to the Go command in either host. For Sol 6.2 high, use `sol` (standard), `solf` (fast) or `solu` (ultrafast). For Astra 6.2 high, use `astra` (standard) or `astraf` (fast). In Codex, these presets use a native worker when its shared speed matches. For an unknown, different or fixed speed, Go can start an independent thread on the running local Codex daemon and reconnect to read, steer or resume it. This path uses Bun 1.3.13+ for the Unix WebSocket connection. The standalone CLI remains available. For Claude models, use `opus` or `fable`. For example, `$sb:go fable` in Codex delegates to Claude CLI, and `/sb:go fable` in Claude Code uses the native Fable worker.
 
