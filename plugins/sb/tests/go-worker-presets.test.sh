@@ -40,7 +40,7 @@ case "$(cat brief)" in *"$worker_body"*) ;; *) exit 1 ;; esac
 status=0
 printf '%s\n' "$task" | WORKER_EXIT=19 "$runner" opus workspace-write || status=$?
 [ "$status" -eq 19 ]
-grep -Fx 'claude-opus-5-5' arguments
+grep -Fx 'claude-opus-5-6' arguments
 grep -Fx 'high' arguments
 grep -Fx 'acceptEdits' arguments
 

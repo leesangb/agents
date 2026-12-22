@@ -22,7 +22,7 @@ The full `worker: <preset>` form also works on invocation or in a follow-up. Kee
 | `solu` | `sol 6.2 high ultrafast` | Native at matching speed, else shared thread `solu` | CLI worker `solu` |
 | `astra` | `astra 6.3 high` | Native at matching speed, else shared thread `astra` | CLI worker `astra` |
 | `astraf` | `astra 6.3 high fast` | Native at matching speed, else shared thread `astraf` | CLI worker `astraf` |
-| `opus` | `opus 5.5 high` | CLI worker `opus` | Native `sb:go-worker-opus` |
+| `opus` | `opus 5.6 high` | CLI worker `opus` | Native `sb:go-worker-opus` |
 | `fable` | `fable 5.2 medium` | CLI worker `fable` | Native `sb:go-worker-fable` |
 
 Codex native workers share Main's speed. When the **active thread's** speed is known to match the preset, spawn `sb-go-worker` with `fork_turns: "none"`, the selected model (`gpt-6.2-sol` or `gpt-6.3-astra`) and `reasoning_effort: "high"`. When the speeds differ, the active speed is unknown, or the worker needs a fixed tier throughout, use an independent thread on the local [shared Codex daemon](playbooks/worker-conversations.md#shared-codex-thread). A config default or a list of supported tiers does not establish the active speed.
