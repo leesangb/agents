@@ -1,7 +1,7 @@
 ---
 name: go-worker-opus
-description: Implementation worker for the explicit Opus 5.5 high preset in an active Go session.
-model: claude-opus-5-5
+description: Implementation worker for the explicit Opus 5.6 high preset in an active Go session.
+model: claude-opus-5-6
 effort: high
 disallowedTools: Agent
 ---
